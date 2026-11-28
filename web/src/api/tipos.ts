@@ -34,3 +34,29 @@ export interface Envio {
   repartidorId: number | null
   creadoEnUtc: string
 }
+
+export type ModalidadEnvio = 'Enviar' | 'Recibir'
+
+export interface DatosEnvio {
+  modalidad: ModalidadEnvio
+  origenLatitud: number
+  origenLongitud: number
+  origenReferencia: string | null
+  destinoLatitud: number
+  destinoLongitud: number
+  destinoReferencia: string | null
+  contactoNombre: string
+  contactoTelefono: string
+  descripcionPaquete: string
+  tamano: TamanoPaquete
+}
+
+export interface Cotizacion {
+  distanciaKm: number
+  costo: number
+}
+
+export interface RespuestaEnvioCreado {
+  id: number
+  mensaje: string
+}

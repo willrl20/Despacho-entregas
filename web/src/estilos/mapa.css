@@ -1,0 +1,86 @@
+.mapa {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--esquina-tarjeta);
+}
+
+.mapa__lienzo {
+  width: 100%;
+  height: clamp(20rem, 60dvh, 34rem);
+  background: var(--color-superficie);
+  font-family: var(--letra-texto);
+}
+
+.mapa__ruta {
+  stroke: var(--color-principal);
+  stroke-width: 4px;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+}
+
+.marcador {
+  background: none;
+  border: 0;
+}
+
+.marcador__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--color-fondo);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.marcador__pin b {
+  color: var(--color-principal-texto);
+  font-family: var(--letra-numeros);
+  font-size: var(--texto-16);
+  font-weight: 700;
+  transform: rotate(45deg);
+}
+
+.marcador--recogida .marcador__pin {
+  background: var(--color-principal);
+}
+
+.marcador--entrega .marcador__pin {
+  background: var(--color-secundario);
+}
+
+.leaflet-bar {
+  border: 1px solid var(--color-borde);
+  box-shadow: none;
+}
+
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border-bottom-color: var(--color-borde);
+  line-height: 44px;
+}
+
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+  background-color: var(--color-superficie-alta);
+  color: var(--color-texto);
+}
+
+.leaflet-control-attribution {
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-secundario);
+}
