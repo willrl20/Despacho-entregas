@@ -36,6 +36,11 @@ export interface Envio {
   minutosEstimados: number
 }
 
+export interface EnvioCliente extends Envio {
+  codigoRecogida: string | null
+  codigoEntrega: string | null
+}
+
 export type ModalidadEnvio = 'Enviar' | 'Recibir'
 
 export interface DatosEnvio {

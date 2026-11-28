@@ -25,6 +25,13 @@ public sealed class ServicioEnvios : IServicioEnvios
     public const string MensajeNoPuedeCancelar = "Solo el cliente del envío o un Administrador pueden cancelarlo.";
     public const string MensajeSinRuta = "No puedes ver la ruta de este envío.";
 
+    public const string MensajeCodigoRecogidaIncorrecto = "El código no es correcto. Pídeselo a la persona que te entrega el paquete.";
+    public const string MensajeCodigoEntregaIncorrecto = "El código no es correcto. Pídeselo a la persona que lo recibe.";
+    public const string MensajeDemasiadosIntentos = "Demasiados intentos. Comunícate con el cliente.";
+    public const string MensajeIntenteDeNuevo = "No pudimos procesar la solicitud. Inténtalo de nuevo.";
+
+    private const int IntentosPorConflicto = 5;
+
     private sealed record Validado(ModalidadEnvio Modalidad, TamanoPaquete Tamano, double DistanciaKm, decimal Costo);
 
     public const string TituloEnvioAceptado = "Tu envío fue aceptado";
@@ -123,18 +130,22 @@ public sealed class ServicioEnvios : IServicioEnvios
             CreadoEnUtc = _reloj.AhoraUtc
         };
 
+        var codigos = CodigosConfirmacion.GenerarPar();
+        envio.CodigoRecogida = codigos.Recogida;
+        envio.CodigoEntrega = codigos.Entrega;
+
         _db.Envios.Add(envio);
         await _db.SaveChangesAsync();
 
         return Resultado<int>.Ok(envio.Id);
     }
 
-    public async Task<IReadOnlyList<EnvioResumen>> ListarDeClienteAsync(int clienteId)
+    public async Task<IReadOnlyList<EnvioCliente>> ListarDeClienteAsync(int clienteId)
     {
         return await _db.Envios
             .Where(e => e.ClienteId == clienteId)
             .OrderByDescending(e => e.CreadoEnUtc)
-            .Select(e => new EnvioResumen(
+            .Select(e => new EnvioCliente(
                 e.Id,
                 e.Modalidad.ToString(),
                 e.Estado.ToString(),
@@ -144,7 +155,9 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.Costo,
                 e.RepartidorId,
                 e.CreadoEnUtc,
-                EstimadorViaje.Minutos(e.DistanciaKm)))
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.CodigoRecogida,
+                e.CodigoEntrega))
             .ToListAsync();
     }
 
@@ -281,28 +294,39 @@ public sealed class ServicioEnvios : IServicioEnvios
             envio.Tamano.ToString()));
     }
 
-    public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId) =>
-        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.EnRuta);
+    public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId, string? codigo) =>
+        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.EnRuta, codigo);
 
-    public Task<Resultado> ConfirmarEntregaAsync(int repartidorId, int envioId) =>
-        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.Entregado);
+    public Task<Resultado> ConfirmarEntregaAsync(int repartidorId, int envioId, string? codigo) =>
+        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.Entregado, codigo);
 
-    private async Task<Resultado> CambiarComoRepartidorAsync(int repartidorId, int envioId, EstadoEnvio nuevo)
+    private async Task<Resultado> CambiarComoRepartidorAsync(int repartidorId, int envioId, EstadoEnvio nuevo, string? codigo)
     {
-        var envio = await _db.Envios.FindAsync(envioId);
-        if (envio == null)
-            return Resultado.Falla(MensajeNoExiste);
+        Envio? envio = null;
+        Resultado? resultado = null;
 
-        if (envio.RepartidorId != repartidorId)
-            return Resultado.Falla(MensajeNoEsTuEnvio);
+        for (var intento = 0; intento < IntentosPorConflicto && resultado == null; intento++)
+        {
+            if (intento > 0)
+                _db.ChangeTracker.Clear();
 
-        if (!envio.CambiarEstado(nuevo))
-            return Resultado.Falla(MensajeTransicionInvalida);
+            envio = await _db.Envios.FindAsync(envioId);
 
-        if (nuevo == EstadoEnvio.Entregado)
-            envio.EntregadoEnUtc = _reloj.AhoraUtc;
+            try
+            {
+                resultado = await ProcesarCambioAsync(envio, repartidorId, nuevo, codigo);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                resultado = null;
+            }
+        }
 
-        await _db.SaveChangesAsync();
+        if (resultado == null)
+            return Resultado.Falla(MensajeIntenteDeNuevo);
+
+        if (!resultado.Exito || envio == null)
+            return resultado;
 
         if (nuevo == EstadoEnvio.Entregado)
         {
@@ -312,6 +336,45 @@ public sealed class ServicioEnvios : IServicioEnvios
                     TituloEnvioEntregado,
                     $"Tu envío #{envio.Id} fue entregado."));
         }
+
+        return Resultado.Ok();
+    }
+
+    private async Task<Resultado> ProcesarCambioAsync(Envio? envio, int repartidorId, EstadoEnvio nuevo, string? codigo)
+    {
+        if (envio == null)
+            return Resultado.Falla(MensajeNoExiste);
+
+        if (envio.RepartidorId != repartidorId)
+            return Resultado.Falla(MensajeNoEsTuEnvio);
+
+        if (!MaquinaEstadosEnvio.PuedeCambiar(envio.Estado, nuevo))
+            return Resultado.Falla(MensajeTransicionInvalida);
+
+        var recogiendo = nuevo == EstadoEnvio.EnRuta;
+        var intentos = recogiendo ? envio.IntentosRecogida : envio.IntentosEntrega;
+        if (intentos >= CodigosConfirmacion.IntentosMaximos)
+            return Resultado.Falla(MensajeDemasiadosIntentos);
+
+        var esperado = recogiendo ? envio.CodigoRecogida : envio.CodigoEntrega;
+        if (!CodigosConfirmacion.Coincide(esperado, codigo))
+        {
+            if (recogiendo)
+                envio.IntentosRecogida++;
+            else
+                envio.IntentosEntrega++;
+
+            await _db.SaveChangesAsync();
+
+            return Resultado.Falla(recogiendo ? MensajeCodigoRecogidaIncorrecto : MensajeCodigoEntregaIncorrecto);
+        }
+
+        envio.CambiarEstado(nuevo);
+
+        if (nuevo == EstadoEnvio.Entregado)
+            envio.EntregadoEnUtc = _reloj.AhoraUtc;
+
+        await _db.SaveChangesAsync();
 
         return Resultado.Ok();
     }

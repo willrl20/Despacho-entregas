@@ -33,6 +33,14 @@ namespace Despacho.Negocio.Datos.Migraciones
                     b.Property<int>("ClienteId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CodigoEntrega")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("CodigoRecogida")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
                     b.Property<string>("ContactoNombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -72,9 +80,18 @@ namespace Despacho.Negocio.Datos.Migraciones
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("IntentosEntrega")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("IntentosRecogida")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
 
                     b.Property<string>("Modalidad")
                         .IsRequired()
@@ -98,6 +115,15 @@ namespace Despacho.Negocio.Datos.Migraciones
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UbicacionActualizadaEnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("UbicacionLatitud")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("UbicacionLongitud")
+                        .HasColumnType("float");
 
                     b.HasKey("Id");
 

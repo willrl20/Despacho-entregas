@@ -4,7 +4,7 @@ import { mensajeDeError } from '../../api/cliente'
 import { listarMisEntregas, marcarEntregado, marcarRecogido, verRutaEnvio } from '../../api/repartidor'
 import type { Envio, RutaEnvio } from '../../api/tipos'
 import { Boton } from '../../componentes/Boton'
-import { DialogoConfirmar } from '../../componentes/DialogoConfirmar'
+import { DialogoCodigo } from '../../componentes/DialogoCodigo'
 import { GuiaEnvio } from '../../componentes/GuiaEnvio'
 import { LineaEstado } from '../../componentes/LineaEstado'
 import { MapaPuntos } from '../../componentes/MapaPuntos'
@@ -19,13 +19,13 @@ type Accion = 'recoger' | 'entregar'
 const ACCIONES: Record<Accion, { titulo: string; texto: string; boton: string; aviso: string }> = {
   recoger: {
     titulo: '¿Marcar como recogido?',
-    texto: 'Confirma que ya tienes el paquete contigo.',
+    texto: 'Escribe el código de recogida que te da la persona que entrega el paquete.',
     boton: 'Marcar recogido',
     aviso: 'Recogido',
   },
   entregar: {
     titulo: '¿Marcar como entregado?',
-    texto: 'Confirma que entregaste el paquete a la persona de contacto.',
+    texto: 'Escribe el código de entrega que te da la persona que recibe el paquete.',
     boton: 'Marcar entregado',
     aviso: 'Entregado',
   },
@@ -55,7 +55,7 @@ export function DetalleEntrega() {
   const navigate = useNavigate()
   const [datos, setDatos] = useState<Datos | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
-  const [errorAccion, setErrorAccion] = useState<string | null>(null)
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(() =>
     typeof ubicacion.state?.aviso === 'string' ? ubicacion.state.aviso : null,
   )
@@ -120,21 +120,31 @@ export function DetalleEntrega() {
   const accion: Accion | null = envio?.estado === 'Asignado' ? 'recoger' : envio?.estado === 'EnRuta' ? 'entregar' : null
   const textosAccion = ACCIONES[pendiente ?? accion ?? 'recoger']
 
-  async function ejecutar() {
+  function abrirDialogo(destino: Accion) {
+    setErrorCodigo(null)
+    setPendiente(destino)
+  }
+
+  function cerrarDialogo() {
+    setErrorCodigo(null)
+    setPendiente(null)
+  }
+
+  async function ejecutar(codigo: string) {
     if (!pendiente) return
-    setErrorAccion(null)
+    setErrorCodigo(null)
     setAviso(null)
     setProcesando(true)
     try {
-      if (pendiente === 'recoger') await marcarRecogido(idEnvio)
-      else await marcarEntregado(idEnvio)
+      if (pendiente === 'recoger') await marcarRecogido(idEnvio, codigo)
+      else await marcarEntregado(idEnvio, codigo)
       setAviso(ACCIONES[pendiente].aviso)
       setRecarga((valor) => valor + 1)
+      setPendiente(null)
     } catch (fallo) {
-      setErrorAccion(mensajeDeError(fallo))
+      setErrorCodigo(mensajeDeError(fallo))
     } finally {
       setProcesando(false)
-      setPendiente(null)
     }
   }
 
@@ -167,7 +177,7 @@ export function DetalleEntrega() {
       <Mensaje tipo="exito" texto={aviso} />
       <Mensaje
         tipo="error"
-        texto={errorAccion ?? errorCarga ?? datos?.errorRuta ?? (noExiste ? MENSAJE_NO_ENCONTRADA : null)}
+        texto={errorCarga ?? datos?.errorRuta ?? (noExiste ? MENSAJE_NO_ENCONTRADA : null)}
       />
 
       {datos === null && errorCarga === null && (
@@ -193,7 +203,7 @@ export function DetalleEntrega() {
             <LineaEstado estado={envio.estado} />
             {accion && (
               <div className="acciones-entrega">
-                <Boton variante="principal" onClick={() => setPendiente(accion)}>
+                <Boton variante="principal" onClick={() => abrirDialogo(accion)}>
                   {ACCIONES[accion].boton}
                 </Boton>
               </div>
@@ -279,16 +289,14 @@ export function DetalleEntrega() {
         </div>
       )}
 
-      <DialogoConfirmar
+      <DialogoCodigo
         abierto={pendiente !== null}
         titulo={textosAccion.titulo}
         texto={textosAccion.texto}
-        textoConfirmar={textosAccion.boton}
-        textoConservar="Volver"
-        confirmarPrincipal
+        error={errorCodigo}
         cargando={procesando}
-        alConfirmar={() => void ejecutar()}
-        alCerrar={() => setPendiente(null)}
+        alConfirmar={(codigo) => void ejecutar(codigo)}
+        alCerrar={cerrarDialogo}
       />
     </>
   )

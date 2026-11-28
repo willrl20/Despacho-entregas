@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../api/cliente'
 import { cancelarEnvio, listarMisEnvios } from '../api/envios'
-import type { Envio, EstadoEnvio } from '../api/tipos'
+import type { EnvioCliente, EstadoEnvio } from '../api/tipos'
 import { Boton } from '../componentes/Boton'
+import { TarjetaCodigos } from '../componentes/TarjetaCodigos'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
 import { LineaEstado } from '../componentes/LineaEstado'
@@ -18,7 +19,7 @@ const MENSAJE_NO_ENCONTRADO = 'No encontramos ese envío. Vuelve a tus envíos y
 export function DetalleEnvio() {
   const { id } = useParams()
   const idEnvio = Number(id)
-  const [envios, setEnvios] = useState<Envio[] | null>(null)
+  const [envios, setEnvios] = useState<EnvioCliente[] | null>(null)
   const [recarga, setRecarga] = useState(0)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [errorCancelar, setErrorCancelar] = useState<string | null>(null)
@@ -28,7 +29,7 @@ export function DetalleEnvio() {
   const estadoPrevio = useRef<EstadoEnvio | null>(null)
 
   const aplicar = useCallback(
-    (lista: Envio[], conAviso: boolean) => {
+    (lista: EnvioCliente[], conAviso: boolean) => {
       const actual = lista.find((e) => e.id === idEnvio)
 
       if (conAviso && actual && estadoPrevio.current) {
@@ -127,6 +128,13 @@ export function DetalleEnvio() {
               <dd>{formatearFecha(envio.creadoEnUtc)}</dd>
             </dl>
           </section>
+
+          <TarjetaCodigos
+            modalidad={envio.modalidad}
+            estado={envio.estado}
+            codigoRecogida={envio.codigoRecogida}
+            codigoEntrega={envio.codigoEntrega}
+          />
 
           {puedeCancelar && (
             <div className="pagina__acciones">

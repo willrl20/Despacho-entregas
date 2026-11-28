@@ -45,6 +45,7 @@ builder.Services.AddScoped<IServicioContrasenas, ServicioContrasenas>();
 builder.Services.AddScoped<IServicioNotificaciones, ServicioNotificaciones>();
 builder.Services.AddScoped<IServicioPermisos, ServicioPermisos>();
 builder.Services.AddScoped<IServicioEnvios, ServicioEnvios>();
+builder.Services.AddScoped<IServicioSeguimiento, ServicioSeguimiento>();
 builder.Services.AddScoped<IServicioReporteSolicitudes, ServicioReporteSolicitudes>();
 builder.Services.AddScoped<IServicioReporteRepartidores, ServicioReporteRepartidores>();
 builder.Services.AddScoped<IServicioAuditoria, ServicioAuditoria>();

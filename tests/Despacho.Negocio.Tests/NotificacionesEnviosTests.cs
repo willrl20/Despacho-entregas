@@ -82,7 +82,7 @@ public class NotificacionesEnviosTests
         await negocioDb.SaveChangesAsync();
 
         // Act
-        var resultado = await servicio.ConfirmarEntregaAsync(RepartidorId, creado.Valor);
+        var resultado = await servicio.ConfirmarEntregaAsync(RepartidorId, creado.Valor, envio.CodigoEntrega);
 
         // Assert
         Assert.True(resultado.Exito);

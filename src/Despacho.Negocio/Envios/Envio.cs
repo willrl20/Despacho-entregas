@@ -21,6 +21,13 @@ public class Envio
     public TamanoPaquete Tamano { get; set; }
     public double DistanciaKm { get; set; }
     public decimal Costo { get; set; }
+    public string? CodigoRecogida { get; set; }
+    public string? CodigoEntrega { get; set; }
+    public int IntentosRecogida { get; set; }
+    public int IntentosEntrega { get; set; }
+    public double? UbicacionLatitud { get; set; }
+    public double? UbicacionLongitud { get; set; }
+    public DateTime? UbicacionActualizadaEnUtc { get; set; }
 
     public bool CambiarEstado(EstadoEnvio nuevo)
     {

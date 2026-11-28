@@ -30,10 +30,10 @@ export function verDireccionesEnvio(id: number): Promise<DireccionesEnvio> {
   return llamarApi<DireccionesEnvio>(`/api/repartidor/envios/${id}/direcciones`)
 }
 
-export function marcarRecogido(id: number): Promise<RespuestaMensaje> {
-  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/recoger`, { metodo: 'POST' })
+export function marcarRecogido(id: number, codigo: string): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/recoger`, { metodo: 'POST', cuerpo: { codigo } })
 }
 
-export function marcarEntregado(id: number): Promise<RespuestaMensaje> {
-  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/entregar`, { metodo: 'POST' })
+export function marcarEntregado(id: number, codigo: string): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/entregar`, { metodo: 'POST', cuerpo: { codigo } })
 }

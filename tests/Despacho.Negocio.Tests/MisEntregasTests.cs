@@ -76,6 +76,12 @@ public class MisEntregasTests
         return creado.Valor;
     }
 
+    private static async Task<Envio> CodigosDe(Entorno entorno, int envioId)
+    {
+        using var db = new NegocioDbContext(entorno.OpcionesNegocio);
+        return await db.Envios.AsNoTracking().SingleAsync(e => e.Id == envioId);
+    }
+
     // RF-NEG-02
     [Fact]
     public async Task ListarMisEntregasAsync_VariosRepartidores_SoloDevuelveLosDelRepartidorActual()
@@ -114,10 +120,12 @@ public class MisEntregasTests
         foreach (var id in new[] { entregado, asignado, cancelado, enRuta })
             await servicio.AceptarAsync(RepartidorA, id);
 
-        await servicio.MarcarRecogidoAsync(RepartidorA, entregado);
-        await servicio.ConfirmarEntregaAsync(RepartidorA, entregado);
+        var codigosEntregado = await CodigosDe(entorno, entregado);
+        var codigosEnRuta = await CodigosDe(entorno, enRuta);
+        await servicio.MarcarRecogidoAsync(RepartidorA, entregado, codigosEntregado.CodigoRecogida);
+        await servicio.ConfirmarEntregaAsync(RepartidorA, entregado, codigosEntregado.CodigoEntrega);
         await servicio.CancelarAsync(Cliente, false, cancelado);
-        await servicio.MarcarRecogidoAsync(RepartidorA, enRuta);
+        await servicio.MarcarRecogidoAsync(RepartidorA, enRuta, codigosEnRuta.CodigoRecogida);
 
         // Act
         var resultado = await servicio.ListarMisEntregasAsync(RepartidorA);

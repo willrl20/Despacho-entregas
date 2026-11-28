@@ -55,8 +55,9 @@ public class ReporteRepartidoresFechaEntregaTests
         var creado = await envios.CrearAsync(30, DatosValidos());
         reloj.AhoraUtc = new DateTime(2026, 11, 10, 9, 0, 0, DateTimeKind.Utc);
         await envios.AceptarAsync(10, creado.Valor);
-        await envios.MarcarRecogidoAsync(10, creado.Valor);
-        await envios.ConfirmarEntregaAsync(10, creado.Valor);
+        var codigos = await negocioDb.Envios.FindAsync(creado.Valor);
+        await envios.MarcarRecogidoAsync(10, creado.Valor, codigos!.CodigoRecogida);
+        await envios.ConfirmarEntregaAsync(10, creado.Valor, codigos.CodigoEntrega);
 
         // Act
         var dia10 = await reporte.ObtenerAsync(administrador, "2026-11-10", "2026-11-10");

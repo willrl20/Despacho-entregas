@@ -1,3 +1,4 @@
+using Despacho.Api.Contratos;
 using Despacho.Api.Seguridad;
 using Despacho.Core.Sesiones;
 using Despacho.Core.Usuarios;
@@ -59,21 +60,30 @@ public static class RepartidorEndpoints
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 
-        grupo.MapPost("/envios/{id:int}/recoger", async (int id, HttpContext http, IServicioEnvios servicio) =>
+        grupo.MapPost("/envios/{id:int}/recoger", async (int id, SolicitudCodigo? solicitud, HttpContext http, IServicioEnvios servicio) =>
         {
             var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
-            var resultado = await servicio.MarcarRecogidoAsync(usuario.Id, id);
+            var resultado = await servicio.MarcarRecogidoAsync(usuario.Id, id, solicitud?.Codigo);
             if (resultado.Exito)
                 return Results.Ok(new { mensaje = "Paquete recogido. Envío en ruta." });
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 
-        grupo.MapPost("/envios/{id:int}/entregar", async (int id, HttpContext http, IServicioEnvios servicio) =>
+        grupo.MapPost("/envios/{id:int}/entregar", async (int id, SolicitudCodigo? solicitud, HttpContext http, IServicioEnvios servicio) =>
         {
             var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
-            var resultado = await servicio.ConfirmarEntregaAsync(usuario.Id, id);
+            var resultado = await servicio.ConfirmarEntregaAsync(usuario.Id, id, solicitud?.Codigo);
             if (resultado.Exito)
                 return Results.Ok(new { mensaje = "Envío entregado." });
+            return Results.BadRequest(new { error = resultado.Error });
+        }).RequiereRol(Rol.Estandar);
+
+        grupo.MapPost("/envios/{id:int}/ubicacion", async (int id, SolicitudUbicacion? solicitud, HttpContext http, IServicioSeguimiento servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.ActualizarUbicacionAsync(usuario.Id, id, solicitud?.Latitud, solicitud?.Longitud);
+            if (resultado.Exito)
+                return Results.Ok(new { mensaje = "Ubicación actualizada." });
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 

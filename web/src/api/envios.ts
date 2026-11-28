@@ -1,8 +1,8 @@
 ﻿import { llamarApi } from './cliente'
-import type { Cotizacion, DatosEnvio, Envio, RespuestaEnvioCreado, RespuestaMensaje } from './tipos'
+import type { Cotizacion, DatosEnvio, EnvioCliente, RespuestaEnvioCreado, RespuestaMensaje } from './tipos'
 
-export function listarMisEnvios(): Promise<Envio[]> {
-  return llamarApi<Envio[]>('/api/envios/mios')
+export function listarMisEnvios(): Promise<EnvioCliente[]> {
+  return llamarApi<EnvioCliente[]>('/api/envios/mios')
 }
 
 export function cancelarEnvio(id: number): Promise<RespuestaMensaje> {
