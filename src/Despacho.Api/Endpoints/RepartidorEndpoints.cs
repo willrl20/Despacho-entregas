@@ -21,6 +21,15 @@ public static class RepartidorEndpoints
             return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status403Forbidden);
         }).RequiereRol(Rol.Estandar);
 
+        grupo.MapGet("/mis-entregas", async (HttpContext http, IServicioEnvios servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.ListarMisEntregasAsync(usuario.Id);
+            if (resultado.Exito)
+                return Results.Ok(resultado.Valor);
+            return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status403Forbidden);
+        }).RequiereRol(Rol.Estandar);
+
         grupo.MapPost("/envios/{id:int}/aceptar", async (int id, HttpContext http, IServicioEnvios servicio) =>
         {
             var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;

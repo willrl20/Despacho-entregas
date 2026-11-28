@@ -14,9 +14,10 @@ export interface FocoMapa extends Punto {
 interface PropiedadesMapaPuntos {
   origen: Punto | null
   destino: Punto | null
-  alTocar: (punto: Punto) => void
-  alMover: (cual: CualPunto, punto: Punto) => void
-  foco: FocoMapa | null
+  alTocar?: (punto: Punto) => void
+  alMover?: (cual: CualPunto, punto: Punto) => void
+  foco?: FocoMapa | null
+  soloLectura?: boolean
 }
 
 const SANTO_DOMINGO: [number, number] = [18.4861, -69.9312]
@@ -58,7 +59,7 @@ function Enfocar({ foco }: { foco: FocoMapa | null }) {
   return null
 }
 
-export function MapaPuntos({ origen, destino, alTocar, alMover, foco }: PropiedadesMapaPuntos) {
+export function MapaPuntos({ origen, destino, alTocar, alMover, foco = null, soloLectura = false }: PropiedadesMapaPuntos) {
   const inicial = origen ?? destino
   const ajuste =
     origen && destino
@@ -73,14 +74,14 @@ export function MapaPuntos({ origen, destino, alTocar, alMover, foco }: Propieda
 
   function moverMarcador(cual: CualPunto, evento: L.LeafletEvent) {
     const posicion = (evento.target as L.Marker).getLatLng().wrap()
-    alMover(cual, { lat: posicion.lat, lng: posicion.lng })
+    alMover?.(cual, { lat: posicion.lat, lng: posicion.lng })
   }
 
   return (
     <div className="mapa">
       <MapContainer {...ajuste} scrollWheelZoom={false} className="mapa__lienzo">
         <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={ATRIBUCION} maxZoom={19} />
-        <CapturaToques alTocar={alTocar} />
+        {!soloLectura && alTocar && <CapturaToques alTocar={alTocar} />}
         <Enfocar foco={foco} />
         {origen && destino && (
           <Polyline
@@ -95,7 +96,7 @@ export function MapaPuntos({ origen, destino, alTocar, alMover, foco }: Propieda
           <Marker
             position={[origen.lat, origen.lng]}
             icon={ICONO_RECOGIDA}
-            draggable
+            draggable={!soloLectura}
             title="Recogida"
             eventHandlers={{ dragend: (evento) => moverMarcador('origen', evento) }}
           />
@@ -104,7 +105,7 @@ export function MapaPuntos({ origen, destino, alTocar, alMover, foco }: Propieda
           <Marker
             position={[destino.lat, destino.lng]}
             icon={ICONO_ENTREGA}
-            draggable
+            draggable={!soloLectura}
             title="Entrega"
             eventHandlers={{ dragend: (evento) => moverMarcador('destino', evento) }}
           />

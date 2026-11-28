@@ -10,6 +10,7 @@ interface PropiedadesDialogoConfirmar {
   cargando: boolean
   alConfirmar: () => void
   alCerrar: () => void
+  confirmarPrincipal?: boolean
 }
 
 export function DialogoConfirmar({
@@ -21,6 +22,7 @@ export function DialogoConfirmar({
   cargando,
   alConfirmar,
   alCerrar,
+  confirmarPrincipal = false,
 }: PropiedadesDialogoConfirmar) {
   const referencia = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
@@ -38,10 +40,10 @@ export function DialogoConfirmar({
         <h2 id={idTitulo}>{titulo}</h2>
         <p>{texto}</p>
         <div className="dialogo__acciones">
-          <Boton variante="principal" disabled={cargando} onClick={alCerrar}>
+          <Boton variante={confirmarPrincipal ? 'secundario' : 'principal'} disabled={cargando} onClick={alCerrar}>
             {textoConservar}
           </Boton>
-          <Boton cargando={cargando} onClick={alConfirmar}>
+          <Boton variante={confirmarPrincipal ? 'principal' : 'secundario'} cargando={cargando} onClick={alConfirmar}>
             {textoConfirmar}
           </Boton>
         </div>

@@ -12,6 +12,10 @@ import { NoExiste } from './paginas/NoExiste'
 import { Recuperar } from './paginas/Recuperar'
 import { Registro } from './paginas/Registro'
 import { Repartir } from './paginas/Repartir'
+import { DetalleEntrega } from './paginas/repartir/DetalleEntrega'
+import { Disponibles } from './paginas/repartir/Disponibles'
+import { MisEntregas } from './paginas/repartir/MisEntregas'
+import { PestanasRepartir } from './paginas/repartir/PestanasRepartir'
 
 export default function App() {
   return (
@@ -27,7 +31,13 @@ export default function App() {
               <Route index element={<MisEnvios />} />
               <Route path="envios/nuevo" element={<CrearEnvio />} />
               <Route path="envios/:id" element={<DetalleEnvio />} />
-              <Route path="repartir" element={<Repartir />} />
+              <Route path="repartir" element={<Repartir />}>
+                <Route element={<PestanasRepartir />}>
+                  <Route index element={<Disponibles />} />
+                  <Route path="mis-entregas" element={<MisEntregas />} />
+                </Route>
+                <Route path="entregas/:id" element={<DetalleEntrega />} />
+              </Route>
               <Route path="administracion" element={<Administracion />} />
             </Route>
           </Route>

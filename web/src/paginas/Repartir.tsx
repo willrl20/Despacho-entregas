@@ -1,6 +1,5 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useContextoInterno } from '../componentes/contextoInterno'
-import { MuyPronto } from '../componentes/MuyPronto'
 
 export function Repartir() {
   const { puedeRepartir, cargandoPermisos } = useContextoInterno()
@@ -17,5 +16,5 @@ export function Repartir() {
     return <Navigate to="/" replace />
   }
 
-  return <MuyPronto titulo="Repartir" apoyo="Pronto verás aquí los envíos disponibles para llevar." />
+  return <Outlet />
 }

@@ -200,6 +200,31 @@ public sealed class ServicioEnvios : IServicioEnvios
         return Resultado<IReadOnlyList<EnvioDisponible>>.Ok(envios);
     }
 
+    public async Task<Resultado<IReadOnlyList<EnvioResumen>>> ListarMisEntregasAsync(int repartidorId)
+    {
+        if (!await _permisos.TienePermisoAsync(repartidorId, Permiso.Repartidor))
+            return Resultado<IReadOnlyList<EnvioResumen>>.Falla(MensajeSinPermiso);
+
+        var entregas = await _db.Envios
+            .Where(e => e.RepartidorId == repartidorId)
+            .OrderBy(e => e.Estado == EstadoEnvio.Asignado || e.Estado == EstadoEnvio.EnRuta ? 0 : 1)
+            .ThenByDescending(e => e.CreadoEnUtc)
+            .ThenByDescending(e => e.Id)
+            .Select(e => new EnvioResumen(
+                e.Id,
+                e.Modalidad.ToString(),
+                e.Estado.ToString(),
+                e.DescripcionPaquete,
+                e.Tamano.ToString(),
+                e.DistanciaKm,
+                e.Costo,
+                e.RepartidorId,
+                e.CreadoEnUtc))
+            .ToListAsync();
+
+        return Resultado<IReadOnlyList<EnvioResumen>>.Ok(entregas);
+    }
+
     public async Task<Resultado> AceptarAsync(int repartidorId, int envioId)
     {
         if (!await _permisos.TienePermisoAsync(repartidorId, Permiso.Repartidor))

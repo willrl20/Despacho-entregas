@@ -10,6 +10,7 @@ public interface IServicioEnvios
     Task<IReadOnlyList<EnvioResumen>> ListarTodosAsync();
     Task<Resultado> CancelarAsync(int usuarioId, bool esAdministrador, int envioId);
     Task<Resultado<IReadOnlyList<EnvioDisponible>>> ListarDisponiblesAsync(int repartidorId);
+    Task<Resultado<IReadOnlyList<EnvioResumen>>> ListarMisEntregasAsync(int repartidorId);
     Task<Resultado> AceptarAsync(int repartidorId, int envioId);
     Task<Resultado<RutaEnvio>> VerRutaAsync(int repartidorId, int envioId);
     Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId);

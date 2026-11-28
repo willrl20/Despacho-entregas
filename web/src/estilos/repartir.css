@@ -1,0 +1,105 @@
+.pestanas ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.pestanas li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pestanas a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--espacio-8);
+  color: var(--color-texto-suave);
+  border-bottom: 3px solid transparent;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pestanas a:hover {
+  background: var(--color-superficie);
+}
+
+.pestanas a[aria-current='page'] {
+  color: var(--color-secundario);
+  border-bottom-color: var(--color-secundario);
+  font-weight: 600;
+}
+
+.disponible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  min-width: 0;
+}
+
+.disponible .boton {
+  width: 100%;
+  min-height: 52px;
+}
+
+.entregas__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+}
+
+.acciones-entrega .boton {
+  width: 100%;
+  min-height: 56px;
+  font-size: var(--texto-20);
+}
+
+.detalle__mapa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.detalle__puntos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
+}
+
+.detalle__puntos .punto .boton {
+  width: 100%;
+}
+
+.punto__referencia {
+  margin: 0;
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.enlace-telefono {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zona-tactil);
+  font-family: var(--letra-numeros);
+  font-size: var(--texto-25);
+  font-weight: 600;
+}
+
+@media (min-width: 48em) {
+  .detalle__puntos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detalle__puntos .punto .boton {
+    width: auto;
+    align-self: flex-start;
+  }
+
+  .acciones-entrega .boton {
+    width: auto;
+    min-width: 16rem;
+  }
+}

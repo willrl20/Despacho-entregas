@@ -1,4 +1,5 @@
 ﻿import { llamarApi } from './cliente'
+import type { DireccionesEnvio, Envio, EnvioDisponible, RespuestaMensaje, RutaEnvio } from './tipos'
 
 export async function tienePermisoRepartidor(): Promise<boolean> {
   try {
@@ -7,4 +8,32 @@ export async function tienePermisoRepartidor(): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+export function listarEnviosDisponibles(): Promise<EnvioDisponible[]> {
+  return llamarApi<EnvioDisponible[]>('/api/repartidor/envios-disponibles')
+}
+
+export function listarMisEntregas(): Promise<Envio[]> {
+  return llamarApi<Envio[]>('/api/repartidor/mis-entregas')
+}
+
+export function aceptarEnvio(id: number): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/aceptar`, { metodo: 'POST' })
+}
+
+export function verRutaEnvio(id: number): Promise<RutaEnvio> {
+  return llamarApi<RutaEnvio>(`/api/repartidor/envios/${id}/ruta`)
+}
+
+export function verDireccionesEnvio(id: number): Promise<DireccionesEnvio> {
+  return llamarApi<DireccionesEnvio>(`/api/repartidor/envios/${id}/direcciones`)
+}
+
+export function marcarRecogido(id: number): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/recoger`, { metodo: 'POST' })
+}
+
+export function marcarEntregado(id: number): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/entregar`, { metodo: 'POST' })
 }

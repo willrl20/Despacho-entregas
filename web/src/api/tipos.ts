@@ -66,3 +66,32 @@ export interface LugarEncontrado {
   latitud: number
   longitud: number
 }
+
+export interface EnvioDisponible {
+  id: number
+  tamano: TamanoPaquete
+  distanciaKm: number
+  costo: number
+  creadoEnUtc: string
+}
+
+export interface RutaEnvio {
+  id: number
+  modalidad: string
+  estado: EstadoEnvio
+  origenLatitud: number
+  origenLongitud: number
+  origenReferencia: string | null
+  destinoLatitud: number
+  destinoLongitud: number
+  destinoReferencia: string | null
+  contactoNombre: string
+  contactoTelefono: string
+  descripcionPaquete: string
+  tamano: TamanoPaquete
+}
+
+export interface DireccionesEnvio {
+  direccionOrigen: string
+  direccionDestino: string
+}

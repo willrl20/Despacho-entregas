@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { mensajeDeError } from '../../api/cliente'
+import { listarMisEntregas, marcarEntregado, marcarRecogido, verRutaEnvio } from '../../api/repartidor'
+import type { Envio, RutaEnvio } from '../../api/tipos'
+import { Boton } from '../../componentes/Boton'
+import { DialogoConfirmar } from '../../componentes/DialogoConfirmar'
+import { GuiaEnvio } from '../../componentes/GuiaEnvio'
+import { LineaEstado } from '../../componentes/LineaEstado'
+import { MapaPuntos } from '../../componentes/MapaPuntos'
+import { Mensaje } from '../../componentes/Mensaje'
+import { numeroGuia } from '../../utilidades/formato'
+import { useDireccionesEntrega } from './useDireccionesEntrega'
+
+type Accion = 'recoger' | 'entregar'
+
+const ACCIONES: Record<Accion, { titulo: string; texto: string; boton: string; aviso: string }> = {
+  recoger: {
+    titulo: '¿Marcar como recogido?',
+    texto: 'Confirma que ya tienes el paquete contigo.',
+    boton: 'Marcar recogido',
+    aviso: 'Recogido',
+  },
+  entregar: {
+    titulo: '¿Marcar como entregado?',
+    texto: 'Confirma que entregaste el paquete a la persona de contacto.',
+    boton: 'Marcar entregado',
+    aviso: 'Entregado',
+  },
+}
+
+const MENSAJE_NO_ENCONTRADA = 'No encontramos esa entrega. Vuelve a tus entregas y elige otra.'
+const SIN_DIRECCION = 'Ver en el mapa'
+
+interface Datos {
+  envio: Envio | null
+  ruta: RutaEnvio | null
+  errorRuta: string | null
+}
+
+function enlaceComoLlegar(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+}
+
+function enlaceTelefono(telefono: string): string {
+  return `tel:${telefono.replace(/[^0-9+]/g, '')}`
+}
+
+export function DetalleEntrega() {
+  const { id } = useParams()
+  const idEnvio = Number(id)
+  const ubicacion = useLocation()
+  const navigate = useNavigate()
+  const [datos, setDatos] = useState<Datos | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(() =>
+    typeof ubicacion.state?.aviso === 'string' ? ubicacion.state.aviso : null,
+  )
+  const [recarga, setRecarga] = useState(0)
+  const [pendiente, setPendiente] = useState<Accion | null>(null)
+  const [procesando, setProcesando] = useState(false)
+  const mapaRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (ubicacion.state?.aviso) navigate(ubicacion.pathname, { replace: true, state: null })
+  }, [ubicacion.pathname, ubicacion.state, navigate])
+
+  useEffect(() => {
+    let activo = true
+
+    async function cargar() {
+      try {
+        const lista = await listarMisEntregas()
+        const envio = lista.find((e) => e.id === idEnvio) ?? null
+        let ruta: RutaEnvio | null = null
+        let errorRuta: string | null = null
+
+        if (envio && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')) {
+          try {
+            ruta = await verRutaEnvio(idEnvio)
+          } catch (fallo) {
+            errorRuta = mensajeDeError(fallo)
+          }
+        }
+
+        if (activo) {
+          setDatos({ envio, ruta, errorRuta })
+          setError(null)
+        }
+      } catch (fallo) {
+        if (activo) setError(mensajeDeError(fallo))
+      }
+    }
+
+    void cargar()
+    return () => {
+      activo = false
+    }
+  }, [idEnvio, recarga])
+
+  const envio = datos?.envio ?? null
+  const ruta = datos?.ruta ?? null
+  const activa = envio !== null && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')
+  const direcciones = useDireccionesEntrega(idEnvio, activa)
+
+  const accion: Accion | null = envio?.estado === 'Asignado' ? 'recoger' : envio?.estado === 'EnRuta' ? 'entregar' : null
+  const textosAccion = ACCIONES[pendiente ?? accion ?? 'recoger']
+
+  async function ejecutar() {
+    if (!pendiente) return
+    setError(null)
+    setAviso(null)
+    setProcesando(true)
+    try {
+      if (pendiente === 'recoger') await marcarRecogido(idEnvio)
+      else await marcarEntregado(idEnvio)
+      setAviso(ACCIONES[pendiente].aviso)
+      setRecarga((valor) => valor + 1)
+    } catch (fallo) {
+      setError(mensajeDeError(fallo))
+    } finally {
+      setProcesando(false)
+      setPendiente(null)
+    }
+  }
+
+  function irAlMapa() {
+    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    mapaRef.current?.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' })
+  }
+
+  function direccionDe(texto: string | undefined) {
+    if (direcciones.cargando) return 'Buscando dirección...'
+    if (texto) return texto
+    return (
+      <Boton variante="texto" onClick={irAlMapa}>
+        {SIN_DIRECCION}
+      </Boton>
+    )
+  }
+
+  const noExiste = datos !== null && envio === null
+
+  return (
+    <>
+      <div className="pagina__cabecera">
+        <h1>{Number.isInteger(idEnvio) ? `Entrega ${numeroGuia(idEnvio)}` : 'Entrega'}</h1>
+        <Link className="boton boton--texto" to="/repartir/mis-entregas">
+          Volver a mis entregas
+        </Link>
+      </div>
+
+      <Mensaje tipo="exito" texto={aviso} />
+      <Mensaje tipo="error" texto={error ?? datos?.errorRuta ?? (noExiste ? MENSAJE_NO_ENCONTRADA : null)} />
+
+      {datos === null && error === null && (
+        <p role="status" className="tarjeta__apoyo">
+          Cargando...
+        </p>
+      )}
+
+      {envio && (
+        <div className="detalle">
+          <GuiaEnvio
+            id={envio.id}
+            estado={envio.estado}
+            tamano={envio.tamano}
+            distanciaKm={envio.distanciaKm}
+            costo={envio.costo}
+            descripcion={envio.descripcionPaquete}
+          />
+
+          <section className="tarjeta" aria-labelledby="titulo-progreso-entrega">
+            <h2 id="titulo-progreso-entrega">Estado de la entrega</h2>
+            <LineaEstado estado={envio.estado} />
+            {accion && (
+              <div className="acciones-entrega">
+                <Boton variante="principal" onClick={() => setPendiente(accion)}>
+                  {ACCIONES[accion].boton}
+                </Boton>
+              </div>
+            )}
+          </section>
+
+          {!activa && <p className="tarjeta__apoyo">Esta entrega ya terminó, así que no mostramos la ruta.</p>}
+
+          {ruta && (
+            <>
+              <section className="detalle__mapa" aria-labelledby="titulo-mapa-entrega">
+                <h2 id="titulo-mapa-entrega">Ruta</h2>
+                <div ref={mapaRef}>
+                  <MapaPuntos
+                    soloLectura
+                    origen={{ lat: ruta.origenLatitud, lng: ruta.origenLongitud }}
+                    destino={{ lat: ruta.destinoLatitud, lng: ruta.destinoLongitud }}
+                  />
+                </div>
+              </section>
+
+              <div className="detalle__puntos">
+                <section className="punto" aria-label="Recogida">
+                  <h3 className="punto__titulo">
+                    <span className="leyenda__punto leyenda__punto--recogida" aria-hidden="true">
+                      1
+                    </span>
+                    Recogida
+                  </h3>
+                  <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionOrigen)}</div>
+                  {ruta.origenReferencia && <p className="punto__referencia">Referencia: {ruta.origenReferencia}</p>}
+                  <a
+                    className="boton boton--secundario"
+                    href={enlaceComoLlegar(ruta.origenLatitud, ruta.origenLongitud)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Cómo llegar a la recogida
+                    <span className="solo-lector"> (se abre en una pestaña nueva)</span>
+                  </a>
+                </section>
+
+                <section className="punto" aria-label="Entrega">
+                  <h3 className="punto__titulo">
+                    <span className="leyenda__punto leyenda__punto--entrega" aria-hidden="true">
+                      2
+                    </span>
+                    Entrega
+                  </h3>
+                  <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionDestino)}</div>
+                  {ruta.destinoReferencia && <p className="punto__referencia">Referencia: {ruta.destinoReferencia}</p>}
+                  <a
+                    className="boton boton--secundario"
+                    href={enlaceComoLlegar(ruta.destinoLatitud, ruta.destinoLongitud)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Cómo llegar a la entrega
+                    <span className="solo-lector"> (se abre en una pestaña nueva)</span>
+                  </a>
+                </section>
+              </div>
+
+              <section className="tarjeta" aria-labelledby="titulo-paquete-entrega">
+                <h2 id="titulo-paquete-entrega">Paquete y contacto</h2>
+                <dl className="detalle__datos">
+                  <dt>Paquete</dt>
+                  <dd>{ruta.descripcionPaquete}</dd>
+                  <dt>Contacto</dt>
+                  <dd>{ruta.contactoNombre}</dd>
+                  <dt>Teléfono</dt>
+                  <dd>
+                    <a className="enlace-telefono" href={enlaceTelefono(ruta.contactoTelefono)}>
+                      {ruta.contactoTelefono}
+                    </a>
+                  </dd>
+                </dl>
+              </section>
+            </>
+          )}
+        </div>
+      )}
+
+      <DialogoConfirmar
+        abierto={pendiente !== null}
+        titulo={textosAccion.titulo}
+        texto={textosAccion.texto}
+        textoConfirmar={textosAccion.boton}
+        textoConservar="Volver"
+        confirmarPrincipal
+        cargando={procesando}
+        alConfirmar={() => void ejecutar()}
+        alCerrar={() => setPendiente(null)}
+      />
+    </>
+  )
+}
