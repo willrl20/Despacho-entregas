@@ -60,3 +60,9 @@ export interface RespuestaEnvioCreado {
   id: number
   mensaje: string
 }
+
+export interface LugarEncontrado {
+  direccion: string
+  latitud: number
+  longitud: number
+}

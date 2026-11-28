@@ -20,6 +20,8 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.None);
+
 var cadenaConexion = builder.Configuration["DESPACHO_CONEXION"] ?? throw new InvalidOperationException("Falta la variable de entorno DESPACHO_CONEXION.");
 var urlActivacion = builder.Configuration["DESPACHO_URL_ACTIVACION"] ?? throw new InvalidOperationException("Falta la variable de entorno DESPACHO_URL_ACTIVACION.");
 var rutaDocumentos = Environment.GetEnvironmentVariable("DESPACHO_RUTA_DOCUMENTOS") ?? Path.Combine(builder.Environment.ContentRootPath, "documentos");
@@ -102,6 +104,7 @@ app.MapEnvios();
 app.MapRepartidor();
 app.MapDocumentos();
 app.MapNotificaciones();
+app.MapDirecciones();
 app.MapCorreos();
 app.MapReportes();
 app.MapAuditoria();

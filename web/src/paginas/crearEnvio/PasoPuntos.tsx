@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { LugarEncontrado } from '../../api/tipos'
+import { BuscadorDireccion } from '../../componentes/BuscadorDireccion'
 import { Boton } from '../../componentes/Boton'
-import { Campo } from '../../componentes/Campo'
 import { MapaPuntos, type CualPunto, type FocoMapa } from '../../componentes/MapaPuntos'
 import { Mensaje } from '../../componentes/Mensaje'
 import type { Punto } from '../../utilidades/geo'
+import { DatosPunto } from './DatosPunto'
 import type { FormularioEnvio } from './formulario'
 
 interface PropiedadesPasoPuntos {
@@ -20,9 +22,16 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
   const [ubicando, setUbicando] = useState(false)
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null)
   const [foco, setFoco] = useState<FocoMapa | null>(null)
+  const [objetivoElegido, setObjetivoElegido] = useState<CualPunto | null>(null)
 
   const { origen, destino, modalidad } = formulario
   const esEnviar = modalidad !== 'Recibir'
+  const objetivo: CualPunto = objetivoElegido ?? (!origen ? 'origen' : !destino ? 'destino' : 'origen')
+
+  function colocar(cual: CualPunto, punto: Punto) {
+    cambiar(cual === 'origen' ? { origen: punto } : { destino: punto })
+    setFoco({ ...punto, clave: Date.now() })
+  }
 
   function marcar(punto: Punto) {
     if (!origen) cambiar({ origen: punto })
@@ -31,6 +40,11 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
 
   function mover(cual: CualPunto, punto: Punto) {
     cambiar(cual === 'origen' ? { origen: punto } : { destino: punto })
+  }
+
+  function elegirLugar(lugar: LugarEncontrado) {
+    colocar(objetivo, { lat: lugar.latitud, lng: lugar.longitud })
+    setObjetivoElegido(null)
   }
 
   function usarMiUbicacion() {
@@ -44,9 +58,7 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
     setUbicando(true)
     navigator.geolocation.getCurrentPosition(
       (posicion) => {
-        const punto = { lat: posicion.coords.latitude, lng: posicion.coords.longitude }
-        cambiar(esEnviar ? { origen: punto } : { destino: punto })
-        setFoco({ ...punto, clave: Date.now() })
+        colocar(esEnviar ? 'origen' : 'destino', { lat: posicion.coords.latitude, lng: posicion.coords.longitude })
         setUbicando(false)
       },
       (error) => {
@@ -65,6 +77,8 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
 
   return (
     <>
+      <BuscadorDireccion objetivo={objetivo} alCambiarObjetivo={setObjetivoElegido} alElegir={elegirLugar} />
+
       <div className="puntos__acciones">
         <Boton cargando={ubicando} onClick={usarMiUbicacion}>
           Usar mi ubicación
@@ -86,36 +100,23 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
 
       <MapaPuntos origen={origen} destino={destino} alTocar={marcar} alMover={mover} foco={foco} />
 
-      <ul className="leyenda">
-        <li>
-          <span className="leyenda__punto leyenda__punto--recogida" aria-hidden="true">
-            1
-          </span>
-          Recogida
-        </li>
-        <li>
-          <span className="leyenda__punto leyenda__punto--entrega" aria-hidden="true">
-            2
-          </span>
-          Entrega
-        </li>
-      </ul>
-
-      <Campo
-        etiqueta="Referencia de la recogida (opcional)"
-        name="origenReferencia"
-        maxLength={200}
-        placeholder="Casa con portón negro"
-        value={formulario.origenReferencia}
-        onChange={(evento) => cambiar({ origenReferencia: evento.target.value })}
+      <DatosPunto
+        numero="1"
+        nombre="Recogida"
+        clase="recogida"
+        punto={origen}
+        referencia={formulario.origenReferencia}
+        nombreCampo="origenReferencia"
+        alCambiarReferencia={(valor) => cambiar({ origenReferencia: valor })}
       />
-      <Campo
-        etiqueta="Referencia de la entrega (opcional)"
-        name="destinoReferencia"
-        maxLength={200}
-        placeholder="Oficina en el segundo piso"
-        value={formulario.destinoReferencia}
-        onChange={(evento) => cambiar({ destinoReferencia: evento.target.value })}
+      <DatosPunto
+        numero="2"
+        nombre="Entrega"
+        clase="entrega"
+        punto={destino}
+        referencia={formulario.destinoReferencia}
+        nombreCampo="destinoReferencia"
+        alCambiarReferencia={(valor) => cambiar({ destinoReferencia: valor })}
       />
     </>
   )
