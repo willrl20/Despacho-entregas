@@ -92,7 +92,7 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (!validado.Exito)
             return Resultado<Cotizacion>.Falla(validado.Error!);
 
-        return Resultado<Cotizacion>.Ok(new Cotizacion(validado.Valor!.DistanciaKm, validado.Valor.Costo));
+        return Resultado<Cotizacion>.Ok(new Cotizacion(validado.Valor!.DistanciaKm, validado.Valor.Costo, EstimadorViaje.Minutos(validado.Valor.DistanciaKm)));
     }
 
     public async Task<Resultado<int>> CrearAsync(int clienteId, DatosEnvio? datos)
@@ -143,7 +143,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.RepartidorId,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm)))
             .ToListAsync();
     }
 
@@ -160,7 +161,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.RepartidorId,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm)))
             .ToListAsync();
     }
 
@@ -194,7 +196,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.Tamano.ToString(),
                 e.DistanciaKm,
                 e.Costo,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm)))
             .ToListAsync();
 
         return Resultado<IReadOnlyList<EnvioDisponible>>.Ok(envios);
@@ -219,7 +222,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.RepartidorId,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm)))
             .ToListAsync();
 
         return Resultado<IReadOnlyList<EnvioResumen>>.Ok(entregas);

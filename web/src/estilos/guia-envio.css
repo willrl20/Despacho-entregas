@@ -115,3 +115,9 @@
     font-size: var(--texto-25);
   }
 }
+
+.guia__dato .guia__tiempo {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+  font-weight: 400;
+}

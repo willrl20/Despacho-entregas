@@ -103,3 +103,7 @@
     min-width: 16rem;
   }
 }
+
+.disponible--ocupado .guia {
+  opacity: 0.6;
+}

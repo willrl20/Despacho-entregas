@@ -2,6 +2,7 @@ import type { EstadoEnvio, TamanoPaquete } from '../api/tipos'
 import '../estilos/guia-envio.css'
 import {
   formatearDistancia,
+  formatearMinutos,
   formatearPrecio,
   nombreEstado,
   nombreTamano,
@@ -15,9 +16,10 @@ interface PropiedadesGuiaEnvio {
   distanciaKm: number
   costo: number
   descripcion?: string
+  minutosEstimados?: number
 }
 
-export function GuiaEnvio({ id, estado, tamano, distanciaKm, costo, descripcion }: PropiedadesGuiaEnvio) {
+export function GuiaEnvio({ id, estado, tamano, distanciaKm, costo, descripcion, minutosEstimados }: PropiedadesGuiaEnvio) {
   return (
     <article className="guia">
       <div className="guia__arriba">
@@ -34,6 +36,7 @@ export function GuiaEnvio({ id, estado, tamano, distanciaKm, costo, descripcion 
         <div className="guia__dato">
           <dt>Distancia</dt>
           <dd className="guia__cifra">{formatearDistancia(distanciaKm)}</dd>
+          {minutosEstimados !== undefined && <dd className="guia__tiempo">{formatearMinutos(minutosEstimados)}</dd>}
         </div>
         <div className="guia__dato">
           <dt>Precio</dt>

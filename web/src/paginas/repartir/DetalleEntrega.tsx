@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/cliente'
 import { listarMisEntregas, marcarEntregado, marcarRecogido, verRutaEnvio } from '../../api/repartidor'
@@ -9,7 +9,9 @@ import { GuiaEnvio } from '../../componentes/GuiaEnvio'
 import { LineaEstado } from '../../componentes/LineaEstado'
 import { MapaPuntos } from '../../componentes/MapaPuntos'
 import { Mensaje } from '../../componentes/Mensaje'
-import { numeroGuia } from '../../utilidades/formato'
+import { useActualizacionAutomatica } from '../../componentes/useActualizacionAutomatica'
+import { mismosDatos } from '../../utilidades/comparar'
+import { formatearMinutos, numeroGuia } from '../../utilidades/formato'
 import { useDireccionesEntrega } from './useDireccionesEntrega'
 
 type Accion = 'recoger' | 'entregar'
@@ -52,7 +54,8 @@ export function DetalleEntrega() {
   const ubicacion = useLocation()
   const navigate = useNavigate()
   const [datos, setDatos] = useState<Datos | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [errorCarga, setErrorCarga] = useState<string | null>(null)
+  const [errorAccion, setErrorAccion] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(() =>
     typeof ubicacion.state?.aviso === 'string' ? ubicacion.state.aviso : null,
   )
@@ -65,38 +68,49 @@ export function DetalleEntrega() {
     if (ubicacion.state?.aviso) navigate(ubicacion.pathname, { replace: true, state: null })
   }, [ubicacion.pathname, ubicacion.state, navigate])
 
-  useEffect(() => {
-    let activo = true
+  const obtener = useCallback(async (): Promise<Datos> => {
+    const lista = await listarMisEntregas()
+    const envio = lista.find((e) => e.id === idEnvio) ?? null
+    let ruta: RutaEnvio | null = null
+    let errorRuta: string | null = null
 
-    async function cargar() {
+    if (envio && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')) {
       try {
-        const lista = await listarMisEntregas()
-        const envio = lista.find((e) => e.id === idEnvio) ?? null
-        let ruta: RutaEnvio | null = null
-        let errorRuta: string | null = null
-
-        if (envio && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')) {
-          try {
-            ruta = await verRutaEnvio(idEnvio)
-          } catch (fallo) {
-            errorRuta = mensajeDeError(fallo)
-          }
-        }
-
-        if (activo) {
-          setDatos({ envio, ruta, errorRuta })
-          setError(null)
-        }
+        ruta = await verRutaEnvio(idEnvio)
       } catch (fallo) {
-        if (activo) setError(mensajeDeError(fallo))
+        errorRuta = mensajeDeError(fallo)
       }
     }
 
-    void cargar()
+    return { envio, ruta, errorRuta }
+  }, [idEnvio])
+
+  useEffect(() => {
+    let activo = true
+    obtener()
+      .then((nuevos) => {
+        if (activo) {
+          setDatos(nuevos)
+          setErrorCarga(null)
+        }
+      })
+      .catch((fallo: unknown) => {
+        if (activo) setErrorCarga(mensajeDeError(fallo))
+      })
+
     return () => {
       activo = false
     }
-  }, [idEnvio, recarga])
+  }, [obtener, recarga])
+
+  const refrescar = useCallback(async () => {
+    const nuevos = await obtener()
+    if (nuevos.errorRuta) return
+    setDatos((previo) => (mismosDatos(previo, nuevos) ? previo : nuevos))
+    setErrorCarga(null)
+  }, [obtener])
+
+  useActualizacionAutomatica(refrescar)
 
   const envio = datos?.envio ?? null
   const ruta = datos?.ruta ?? null
@@ -108,7 +122,7 @@ export function DetalleEntrega() {
 
   async function ejecutar() {
     if (!pendiente) return
-    setError(null)
+    setErrorAccion(null)
     setAviso(null)
     setProcesando(true)
     try {
@@ -117,7 +131,7 @@ export function DetalleEntrega() {
       setAviso(ACCIONES[pendiente].aviso)
       setRecarga((valor) => valor + 1)
     } catch (fallo) {
-      setError(mensajeDeError(fallo))
+      setErrorAccion(mensajeDeError(fallo))
     } finally {
       setProcesando(false)
       setPendiente(null)
@@ -151,9 +165,12 @@ export function DetalleEntrega() {
       </div>
 
       <Mensaje tipo="exito" texto={aviso} />
-      <Mensaje tipo="error" texto={error ?? datos?.errorRuta ?? (noExiste ? MENSAJE_NO_ENCONTRADA : null)} />
+      <Mensaje
+        tipo="error"
+        texto={errorAccion ?? errorCarga ?? datos?.errorRuta ?? (noExiste ? MENSAJE_NO_ENCONTRADA : null)}
+      />
 
-      {datos === null && error === null && (
+      {datos === null && errorCarga === null && (
         <p role="status" className="tarjeta__apoyo">
           Cargando...
         </p>
@@ -168,6 +185,7 @@ export function DetalleEntrega() {
             distanciaKm={envio.distanciaKm}
             costo={envio.costo}
             descripcion={envio.descripcionPaquete}
+            minutosEstimados={envio.minutosEstimados}
           />
 
           <section className="tarjeta" aria-labelledby="titulo-progreso-entrega">
@@ -244,6 +262,8 @@ export function DetalleEntrega() {
                 <dl className="detalle__datos">
                   <dt>Paquete</dt>
                   <dd>{ruta.descripcionPaquete}</dd>
+                  <dt>Viaje estimado</dt>
+                  <dd>{formatearMinutos(envio.minutosEstimados)}</dd>
                   <dt>Contacto</dt>
                   <dd>{ruta.contactoNombre}</dd>
                   <dt>Teléfono</dt>

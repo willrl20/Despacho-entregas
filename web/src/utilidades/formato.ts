@@ -40,3 +40,7 @@ export function formatearFecha(fechaIso: string): string {
   if (Number.isNaN(fecha.getTime())) return ''
   return new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' }).format(fecha)
 }
+
+export function formatearMinutos(minutos: number): string {
+  return `unos ${minutos} min`
+}

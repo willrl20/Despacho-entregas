@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '../../api/cliente'
 import { listarMisEntregas } from '../../api/repartidor'
 import type { Envio } from '../../api/tipos'
 import { GuiaEnvio } from '../../componentes/GuiaEnvio'
 import { Mensaje } from '../../componentes/Mensaje'
+import { useActualizacionAutomatica } from '../../componentes/useActualizacionAutomatica'
+import { mismosDatos } from '../../utilidades/comparar'
 
 function ListaEntregas({ envios }: { envios: Envio[] }) {
   return (
@@ -19,6 +21,7 @@ function ListaEntregas({ envios }: { envios: Envio[] }) {
               distanciaKm={envio.distanciaKm}
               costo={envio.costo}
               descripcion={envio.descripcionPaquete}
+              minutosEstimados={envio.minutosEstimados}
             />
           </Link>
         </li>
@@ -45,6 +48,14 @@ export function MisEntregas() {
       activo = false
     }
   }, [])
+
+  const refrescar = useCallback(async () => {
+    const lista = await listarMisEntregas()
+    setEnvios((previo) => (mismosDatos(previo, lista) ? previo : lista))
+    setError(null)
+  }, [])
+
+  useActualizacionAutomatica(refrescar)
 
   const enCurso = (envios ?? []).filter((e) => e.estado === 'Asignado' || e.estado === 'EnRuta')
   const terminadas = (envios ?? []).filter((e) => e.estado === 'Entregado' || e.estado === 'Cancelado')

@@ -1,4 +1,4 @@
-﻿export type RolUsuario = 'Estandar' | 'Administrador'
+export type RolUsuario = 'Estandar' | 'Administrador'
 
 export interface Usuario {
   id: number
@@ -33,6 +33,7 @@ export interface Envio {
   costo: number
   repartidorId: number | null
   creadoEnUtc: string
+  minutosEstimados: number
 }
 
 export type ModalidadEnvio = 'Enviar' | 'Recibir'
@@ -54,6 +55,7 @@ export interface DatosEnvio {
 export interface Cotizacion {
   distanciaKm: number
   costo: number
+  minutosEstimados: number
 }
 
 export interface RespuestaEnvioCreado {
@@ -73,6 +75,7 @@ export interface EnvioDisponible {
   distanciaKm: number
   costo: number
   creadoEnUtc: string
+  minutosEstimados: number
 }
 
 export interface RutaEnvio {

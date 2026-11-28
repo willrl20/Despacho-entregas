@@ -398,3 +398,9 @@
 .punto .campo input {
   background: var(--color-superficie);
 }
+
+.precio__tiempo {
+  margin: 0;
+  font-size: var(--texto-20);
+  font-weight: 500;
+}

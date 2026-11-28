@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../api/cliente'
 import { cancelarEnvio, listarMisEnvios } from '../api/envios'
-import type { Envio } from '../api/tipos'
+import type { Envio, EstadoEnvio } from '../api/tipos'
 import { Boton } from '../componentes/Boton'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
 import { LineaEstado } from '../componentes/LineaEstado'
 import { Mensaje } from '../componentes/Mensaje'
-import { formatearFecha, numeroGuia } from '../utilidades/formato'
+import { useActualizacionAutomatica } from '../componentes/useActualizacionAutomatica'
+import { avisoDeCambio } from '../utilidades/avisosEnvio'
+import { mismosDatos } from '../utilidades/comparar'
+import { formatearFecha, formatearMinutos, numeroGuia } from '../utilidades/formato'
 
 const MENSAJE_NO_ENCONTRADO = 'No encontramos ese envío. Vuelve a tus envíos y elige otro.'
 
@@ -17,28 +20,52 @@ export function DetalleEnvio() {
   const idEnvio = Number(id)
   const [envios, setEnvios] = useState<Envio[] | null>(null)
   const [recarga, setRecarga] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const [errorCarga, setErrorCarga] = useState<string | null>(null)
+  const [errorCancelar, setErrorCancelar] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [cancelando, setCancelando] = useState(false)
+  const estadoPrevio = useRef<EstadoEnvio | null>(null)
+
+  const aplicar = useCallback(
+    (lista: Envio[], conAviso: boolean) => {
+      const actual = lista.find((e) => e.id === idEnvio)
+
+      if (conAviso && actual && estadoPrevio.current) {
+        const aviso = avisoDeCambio(estadoPrevio.current, actual.estado)
+        if (aviso) setExito(aviso)
+      }
+
+      estadoPrevio.current = actual?.estado ?? null
+      setEnvios((previo) => (mismosDatos(previo, lista) ? previo : lista))
+      setErrorCarga(null)
+    },
+    [idEnvio],
+  )
 
   useEffect(() => {
     let activo = true
     listarMisEnvios()
       .then((lista) => {
-        if (activo) setEnvios(lista)
+        if (activo) aplicar(lista, false)
       })
       .catch((fallo: unknown) => {
-        if (activo) setError(mensajeDeError(fallo))
+        if (activo) setErrorCarga(mensajeDeError(fallo))
       })
 
     return () => {
       activo = false
     }
-  }, [recarga])
+  }, [aplicar, recarga])
+
+  const refrescar = useCallback(async () => {
+    aplicar(await listarMisEnvios(), true)
+  }, [aplicar])
+
+  useActualizacionAutomatica(refrescar)
 
   async function cancelar() {
-    setError(null)
+    setErrorCancelar(null)
     setExito(null)
     setCancelando(true)
     try {
@@ -46,7 +73,7 @@ export function DetalleEnvio() {
       setExito(respuesta.mensaje)
       setRecarga((valor) => valor + 1)
     } catch (fallo) {
-      setError(mensajeDeError(fallo))
+      setErrorCancelar(mensajeDeError(fallo))
     } finally {
       setCancelando(false)
       setConfirmando(false)
@@ -54,7 +81,7 @@ export function DetalleEnvio() {
   }
 
   const envio = envios?.find((e) => e.id === idEnvio)
-  const cargando = envios === null && error === null
+  const cargando = envios === null && errorCarga === null
   const noExiste = envios !== null && !envio
   const puedeCancelar = envio !== undefined && (envio.estado === 'Pendiente' || envio.estado === 'Asignado')
 
@@ -67,7 +94,7 @@ export function DetalleEnvio() {
         </Link>
       </div>
 
-      <Mensaje tipo="error" texto={error ?? (noExiste ? MENSAJE_NO_ENCONTRADO : null)} />
+      <Mensaje tipo="error" texto={errorCancelar ?? errorCarga ?? (noExiste ? MENSAJE_NO_ENCONTRADO : null)} />
       <Mensaje tipo="exito" texto={exito} />
 
       {cargando && (
@@ -85,6 +112,7 @@ export function DetalleEnvio() {
             distanciaKm={envio.distanciaKm}
             costo={envio.costo}
             descripcion={envio.descripcionPaquete}
+            minutosEstimados={envio.minutosEstimados}
           />
 
           <section className="tarjeta" aria-labelledby="titulo-progreso">
@@ -93,6 +121,8 @@ export function DetalleEnvio() {
             <dl className="detalle__datos">
               <dt>Modalidad</dt>
               <dd>{envio.modalidad}</dd>
+              <dt>Viaje estimado</dt>
+              <dd>{formatearMinutos(envio.minutosEstimados)}</dd>
               <dt>Creado el</dt>
               <dd>{formatearFecha(envio.creadoEnUtc)}</dd>
             </dl>

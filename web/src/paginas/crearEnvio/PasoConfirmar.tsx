@@ -1,5 +1,5 @@
 import type { Cotizacion } from '../../api/tipos'
-import { formatearDistancia, formatearPrecio, nombreTamano } from '../../utilidades/formato'
+import { formatearDistancia, formatearMinutos, formatearPrecio, nombreTamano } from '../../utilidades/formato'
 import type { FormularioEnvio } from './formulario'
 
 interface PropiedadesPasoConfirmar {
@@ -32,6 +32,10 @@ export function PasoConfirmar({ formulario, cotizacion, calculando }: Propiedade
             <span className="precio__cifra precio__cifra--principal">{formatearPrecio(cotizacion.costo)}</span>
           </div>
         </div>
+      )}
+
+      {cotizacion && (
+        <p className="precio__tiempo">Viaje estimado: {formatearMinutos(cotizacion.minutosEstimados)}</p>
       )}
 
       <dl className="detalle__datos">
