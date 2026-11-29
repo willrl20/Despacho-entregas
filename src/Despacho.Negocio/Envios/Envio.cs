@@ -12,9 +12,19 @@ public class Envio
     public double OrigenLatitud { get; set; }
     public double OrigenLongitud { get; set; }
     public string? OrigenReferencia { get; set; }
+    public TipoLugar OrigenTipoLugar { get; set; } = TipoLugar.Otro;
+    public string? OrigenEdificio { get; set; }
+    public string? OrigenPiso { get; set; }
+    public string? OrigenApartamento { get; set; }
+    public string? OrigenIndicaciones { get; set; }
     public double DestinoLatitud { get; set; }
     public double DestinoLongitud { get; set; }
     public string? DestinoReferencia { get; set; }
+    public TipoLugar DestinoTipoLugar { get; set; } = TipoLugar.Otro;
+    public string? DestinoEdificio { get; set; }
+    public string? DestinoPiso { get; set; }
+    public string? DestinoApartamento { get; set; }
+    public string? DestinoIndicaciones { get; set; }
     public string ContactoNombre { get; set; } = string.Empty;
     public string ContactoTelefono { get; set; } = string.Empty;
     public string DescripcionPaquete { get; set; } = string.Empty;

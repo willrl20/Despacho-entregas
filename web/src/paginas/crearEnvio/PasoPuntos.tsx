@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import type { LugarEncontrado } from '../../api/tipos'
+import type { LugarEncontrado, TipoLugar } from '../../api/tipos'
 import { BuscadorDireccion } from '../../componentes/BuscadorDireccion'
 import { Boton } from '../../componentes/Boton'
 import { MapaPuntos, type CualPunto, type FocoMapa } from '../../componentes/MapaPuntos'
 import { Mensaje } from '../../componentes/Mensaje'
+import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { distanciaKm, type Punto } from '../../utilidades/geo'
 import { DatosPunto } from './DatosPunto'
-import { DISTANCIA_MINIMA_KM, type FormularioEnvio } from './formulario'
+import { DetallesDireccion } from './DetallesDireccion'
+import {
+  DISTANCIA_MINIMA_KM,
+  validarDetallesDireccion,
+  type FormularioEnvio,
+} from './formulario'
 import { useDireccionPunto } from './useDireccionPunto'
 
 interface PropiedadesPasoPuntos {
@@ -14,7 +20,7 @@ interface PropiedadesPasoPuntos {
   cambiar: (cambios: Partial<FormularioEnvio>) => void
 }
 
-type Etapa = 'recogida' | 'entrega' | 'resumen'
+type Etapa = 'recogida' | 'detalleRecogida' | 'entrega' | 'detalleEntrega' | 'resumen'
 
 const SIN_UBICACION = 'Tu navegador no permite usar la ubicación. Toca el mapa para marcar el punto.'
 const UBICACION_DENEGADA =
@@ -37,17 +43,44 @@ function ResumenPunto({ punto }: { punto: Punto | null }) {
   )
 }
 
+function detalleDe(
+  tipo: TipoLugar | null,
+  edificio: string,
+  piso: string,
+  apartamento: string,
+  indicaciones: string,
+): string {
+  return describirDetalleDireccion({
+    tipoLugar: tipo ?? 'Otro',
+    edificio: edificio.trim() || null,
+    piso: piso.trim() || null,
+    apartamento: apartamento.trim() || null,
+    indicaciones: indicaciones.trim() || null,
+  })
+}
+
 export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
   const [ubicando, setUbicando] = useState(false)
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null)
+  const [errorDetalles, setErrorDetalles] = useState<string | null>(null)
   const [foco, setFoco] = useState<FocoMapa | null>(null)
   const instruccionRef = useRef<HTMLHeadingElement>(null)
   const etapaAnterior = useRef<Etapa | null>(null)
 
-  const { origen, destino, recogidaConfirmada, entregaConfirmada } = formulario
-  const etapa: Etapa = !recogidaConfirmada ? 'recogida' : !entregaConfirmada ? 'entrega' : 'resumen'
+  const { origen, destino, recogidaConfirmada, recogidaDetallesConfirmados, entregaConfirmada, entregaDetallesConfirmados } =
+    formulario
+  const etapa: Etapa = !recogidaConfirmada
+    ? 'recogida'
+    : !recogidaDetallesConfirmados
+      ? 'detalleRecogida'
+      : !entregaConfirmada
+        ? 'entrega'
+        : !entregaDetallesConfirmados
+          ? 'detalleEntrega'
+          : 'resumen'
   const activo: CualPunto = etapa === 'entrega' ? 'destino' : 'origen'
   const puntosCerca = origen !== null && destino !== null && distanciaKm(origen, destino) < DISTANCIA_MINIMA_KM
+  const enElMapa = etapa === 'recogida' || etapa === 'entrega'
 
   useEffect(() => {
     if (etapaAnterior.current === null) {
@@ -59,17 +92,22 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
     instruccionRef.current?.focus()
   }, [etapa])
 
+  function actualizar(cambios: Partial<FormularioEnvio>) {
+    setErrorDetalles(null)
+    cambiar(cambios)
+  }
+
   function colocar(cual: CualPunto, punto: Punto) {
-    cambiar(cual === 'origen' ? { origen: punto } : { destino: punto })
+    actualizar(cual === 'origen' ? { origen: punto } : { destino: punto })
     setFoco({ ...punto, clave: Date.now() })
   }
 
   function marcar(punto: Punto) {
-    cambiar(activo === 'origen' ? { origen: punto } : { destino: punto })
+    actualizar(activo === 'origen' ? { origen: punto } : { destino: punto })
   }
 
   function mover(cual: CualPunto, punto: Punto) {
-    cambiar(cual === 'origen' ? { origen: punto } : { destino: punto })
+    actualizar(cual === 'origen' ? { origen: punto } : { destino: punto })
   }
 
   function elegirLugar(lugar: LugarEncontrado) {
@@ -101,31 +139,60 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
   function confirmarRecogida() {
     if (!origen) return
     setAvisoUbicacion(null)
-    cambiar({ recogidaConfirmada: true, entregaConfirmada: false })
+    actualizar({ recogidaConfirmada: true, recogidaDetallesConfirmados: false })
+  }
+
+  function confirmarDetallesRecogida() {
+    const error = validarDetallesDireccion(formulario, 'recogida')
+    if (error) {
+      setErrorDetalles(error)
+      return
+    }
+    setErrorDetalles(null)
+    actualizar({ recogidaDetallesConfirmados: true })
   }
 
   function confirmarEntrega() {
     if (!destino) return
     setAvisoUbicacion(null)
-    cambiar({ entregaConfirmada: true })
+    actualizar({ entregaConfirmada: true, entregaDetallesConfirmados: false })
+  }
+
+  function confirmarDetallesEntrega() {
+    const error = validarDetallesDireccion(formulario, 'entrega')
+    if (error) {
+      setErrorDetalles(error)
+      return
+    }
+    setErrorDetalles(null)
+    actualizar({ entregaDetallesConfirmados: true })
   }
 
   function cambiarRecogida() {
     setAvisoUbicacion(null)
-    cambiar({ recogidaConfirmada: false, entregaConfirmada: false })
+    actualizar({
+      recogidaConfirmada: false,
+      recogidaDetallesConfirmados: false,
+      entregaConfirmada: false,
+      entregaDetallesConfirmados: false,
+    })
   }
 
   function cambiarEntrega() {
     setAvisoUbicacion(null)
-    cambiar({ entregaConfirmada: false })
+    actualizar({ entregaConfirmada: false, entregaDetallesConfirmados: false })
   }
 
   const instruccion =
     etapa === 'recogida'
       ? 'Paso 1 de 2: marca dónde se recoge'
-      : etapa === 'entrega'
-        ? 'Paso 2 de 2: marca dónde se entrega'
-        : 'Revisa tus puntos'
+      : etapa === 'detalleRecogida'
+        ? 'Detalles de la recogida'
+        : etapa === 'entrega'
+          ? 'Paso 2 de 2: marca dónde se entrega'
+          : etapa === 'detalleEntrega'
+            ? 'Detalles de la entrega'
+            : 'Revisa tus puntos'
 
   const ayudaUbicacion =
     etapa === 'entrega' ? 'Tu ubicación se usará como punto de entrega.' : 'Tu ubicación se usará como punto de recogida.'
@@ -136,7 +203,7 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
         {instruccion}
       </h3>
 
-      {etapa !== 'resumen' && (
+      {enElMapa && (
         <>
           <BuscadorDireccion alElegir={elegirLugar} />
 
@@ -153,7 +220,7 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
       <MapaPuntos
         origen={origen}
         destino={destino}
-        alTocar={etapa === 'resumen' ? undefined : marcar}
+        alTocar={enElMapa ? marcar : undefined}
         alMover={mover}
         foco={foco}
         origenMovible={etapa === 'recogida'}
@@ -161,40 +228,87 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
         mostrarRuta={etapa === 'resumen'}
       />
 
-      <p className="campo__ayuda">{AYUDA_MAPA}</p>
+      {enElMapa && <p className="campo__ayuda">{AYUDA_MAPA}</p>}
 
       {etapa === 'recogida' && (
         <>
-          <DatosPunto
-            numero="1"
-            nombre="Recogida"
-            clase="recogida"
-            punto={origen}
-            referencia={formulario.origenReferencia}
-            nombreCampo="origenReferencia"
-            alCambiarReferencia={(valor) => cambiar({ origenReferencia: valor })}
-          />
+          <DatosPunto numero="1" nombre="Recogida" clase="recogida" punto={origen} />
           <Boton variante="principal" disabled={!origen} onClick={confirmarRecogida}>
             Confirmar recogida
           </Boton>
         </>
       )}
 
+      {etapa === 'detalleRecogida' && (
+        <>
+          <DatosPunto numero="1" nombre="Recogida" clase="recogida" punto={origen}>
+            <DetallesDireccion
+              cual="recogida"
+              tipo={formulario.origenTipoLugar}
+              edificio={formulario.origenEdificio}
+              piso={formulario.origenPiso}
+              apartamento={formulario.origenApartamento}
+              indicaciones={formulario.origenIndicaciones}
+              referencia={formulario.origenReferencia}
+              alCambiarTipo={(tipo) => actualizar({ origenTipoLugar: tipo })}
+              alCambiarEdificio={(valor) => actualizar({ origenEdificio: valor })}
+              alCambiarPiso={(valor) => actualizar({ origenPiso: valor })}
+              alCambiarApartamento={(valor) => actualizar({ origenApartamento: valor })}
+              alCambiarIndicaciones={(valor) => actualizar({ origenIndicaciones: valor })}
+              alCambiarReferencia={(valor) => actualizar({ origenReferencia: valor })}
+            />
+          </DatosPunto>
+          <Mensaje tipo="error" texto={errorDetalles} />
+          <div className="puntos__acciones">
+            <Boton variante="texto" onClick={cambiarRecogida}>
+              Cambiar punto de recogida
+            </Boton>
+            <Boton variante="principal" onClick={confirmarDetallesRecogida}>
+              Continuar a la entrega
+            </Boton>
+          </div>
+        </>
+      )}
+
       {etapa === 'entrega' && (
         <>
-          <DatosPunto
-            numero="2"
-            nombre="Entrega"
-            clase="entrega"
-            punto={destino}
-            referencia={formulario.destinoReferencia}
-            nombreCampo="destinoReferencia"
-            alCambiarReferencia={(valor) => cambiar({ destinoReferencia: valor })}
-          />
+          <DatosPunto numero="2" nombre="Entrega" clase="entrega" punto={destino} />
           {puntosCerca && <Mensaje tipo="error" texto={MISMO_LUGAR} />}
           <Boton variante="principal" disabled={!destino} onClick={confirmarEntrega}>
             Confirmar entrega
           </Boton>
+        </>
+      )}
+
+      {etapa === 'detalleEntrega' && (
+        <>
+          <DatosPunto numero="2" nombre="Entrega" clase="entrega" punto={destino}>
+            <DetallesDireccion
+              cual="entrega"
+              tipo={formulario.destinoTipoLugar}
+              edificio={formulario.destinoEdificio}
+              piso={formulario.destinoPiso}
+              apartamento={formulario.destinoApartamento}
+              indicaciones={formulario.destinoIndicaciones}
+              referencia={formulario.destinoReferencia}
+              alCambiarTipo={(tipo) => actualizar({ destinoTipoLugar: tipo })}
+              alCambiarEdificio={(valor) => actualizar({ destinoEdificio: valor })}
+              alCambiarPiso={(valor) => actualizar({ destinoPiso: valor })}
+              alCambiarApartamento={(valor) => actualizar({ destinoApartamento: valor })}
+              alCambiarIndicaciones={(valor) => actualizar({ destinoIndicaciones: valor })}
+              alCambiarReferencia={(valor) => actualizar({ destinoReferencia: valor })}
+            />
+          </DatosPunto>
+          {puntosCerca && <Mensaje tipo="error" texto={MISMO_LUGAR} />}
+          <Mensaje tipo="error" texto={errorDetalles} />
+          <div className="puntos__acciones">
+            <Boton variante="texto" onClick={cambiarEntrega}>
+              Cambiar punto de entrega
+            </Boton>
+            <Boton variante="principal" onClick={confirmarDetallesEntrega}>
+              Continuar al resumen
+            </Boton>
+          </div>
         </>
       )}
 
@@ -208,6 +322,15 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
               Recogida
             </h3>
             <ResumenPunto punto={origen} />
+            <p className="punto__referencia">
+              {detalleDe(
+                formulario.origenTipoLugar,
+                formulario.origenEdificio,
+                formulario.origenPiso,
+                formulario.origenApartamento,
+                formulario.origenIndicaciones,
+              )}
+            </p>
             {formulario.origenReferencia.trim() && (
               <p className="punto__referencia">Referencia: {formulario.origenReferencia.trim()}</p>
             )}
@@ -224,6 +347,15 @@ export function PasoPuntos({ formulario, cambiar }: PropiedadesPasoPuntos) {
               Entrega
             </h3>
             <ResumenPunto punto={destino} />
+            <p className="punto__referencia">
+              {detalleDe(
+                formulario.destinoTipoLugar,
+                formulario.destinoEdificio,
+                formulario.destinoPiso,
+                formulario.destinoApartamento,
+                formulario.destinoIndicaciones,
+              )}
+            </p>
             {formulario.destinoReferencia.trim() && (
               <p className="punto__referencia">Referencia: {formulario.destinoReferencia.trim()}</p>
             )}

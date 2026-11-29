@@ -24,6 +24,9 @@ public sealed class ServicioEnvios : IServicioEnvios
     public const string MensajeTransicionInvalida = "El envío no puede cambiar a ese estado.";
     public const string MensajeNoPuedeCancelar = "Solo el cliente del envío o un Administrador pueden cancelarlo.";
     public const string MensajeSinRuta = "No puedes ver la ruta de este envío.";
+    public const string MensajeTipoLugarInvalido = "El tipo de lugar no es válido. Elige Casa, Edificio, Negocio u Otro.";
+    public const string MensajeEdificioSinNombre = "Si el lugar es un edificio, escribe el nombre de la torre o edificio.";
+    public const string MensajeDetallesDireccionMuyLargos = "Los detalles de la dirección son demasiado largos.";
 
     public const string MensajeCodigoRecogidaIncorrecto = "El código no es correcto. Pídeselo a la persona que te entrega el paquete.";
     public const string MensajeCodigoEntregaIncorrecto = "El código no es correcto. Pídeselo a la persona que lo recibe.";
@@ -32,7 +35,13 @@ public sealed class ServicioEnvios : IServicioEnvios
 
     private const int IntentosPorConflicto = 5;
 
-    private sealed record Validado(ModalidadEnvio Modalidad, TamanoPaquete Tamano, double DistanciaKm, decimal Costo);
+    private sealed record Validado(
+        ModalidadEnvio Modalidad,
+        TamanoPaquete Tamano,
+        double DistanciaKm,
+        decimal Costo,
+        TipoLugar OrigenTipoLugar,
+        TipoLugar DestinoTipoLugar);
 
     public const string TituloEnvioAceptado = "Tu envío fue aceptado";
     public const string TituloEnvioEntregado = "Tu envío fue entregado";
@@ -73,11 +82,35 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (string.IsNullOrWhiteSpace(datos.DescripcionPaquete) || datos.DescripcionPaquete.Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
 
-        if (datos.OrigenReferencia != null && datos.OrigenReferencia.Length > 200)
+        if (datos.OrigenReferencia != null && datos.OrigenReferencia.Trim().Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
 
-        if (datos.DestinoReferencia != null && datos.DestinoReferencia.Length > 200)
+        if (datos.DestinoReferencia != null && datos.DestinoReferencia.Trim().Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
+
+        if (!TryParseTipoLugar(datos.OrigenTipoLugar, out var origenTipo)
+            || !TryParseTipoLugar(datos.DestinoTipoLugar, out var destinoTipo))
+            return Resultado<Validado>.Falla(MensajeTipoLugarInvalido);
+
+        var errorOrigen = ValidarDetalleDireccion(
+            origenTipo,
+            datos.OrigenEdificio,
+            datos.OrigenPiso,
+            datos.OrigenApartamento,
+            datos.OrigenIndicaciones);
+
+        if (errorOrigen != null)
+            return Resultado<Validado>.Falla(errorOrigen);
+
+        var errorDestino = ValidarDetalleDireccion(
+            destinoTipo,
+            datos.DestinoEdificio,
+            datos.DestinoPiso,
+            datos.DestinoApartamento,
+            datos.DestinoIndicaciones);
+
+        if (errorDestino != null)
+            return Resultado<Validado>.Falla(errorDestino);
 
         var distancia = TarifaEnvio.CalcularDistanciaKm(datos.OrigenLatitud, datos.OrigenLongitud, datos.DestinoLatitud, datos.DestinoLongitud);
         if (distancia < 0.05)
@@ -86,8 +119,57 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (distancia > TarifaEnvio.DistanciaMaximaKm)
             return Resultado<Validado>.Falla(MensajeMuyLejos);
 
-        return Resultado<Validado>.Ok(new Validado(modalidad, tamano, distancia, TarifaEnvio.CalcularCosto(distancia, tamano)));
+        return Resultado<Validado>.Ok(new Validado(
+            modalidad,
+            tamano,
+            distancia,
+            TarifaEnvio.CalcularCosto(distancia, tamano),
+            origenTipo,
+            destinoTipo));
     }
+
+    private static bool TryParseTipoLugar(string? valor, out TipoLugar tipo)
+    {
+        tipo = TipoLugar.Otro;
+
+        if (string.IsNullOrWhiteSpace(valor))
+            return true;
+
+        var texto = valor.Trim();
+        foreach (var opcion in Enum.GetValues<TipoLugar>())
+        {
+            if (string.Equals(opcion.ToString(), texto, StringComparison.OrdinalIgnoreCase))
+            {
+                tipo = opcion;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? ValidarDetalleDireccion(
+        TipoLugar tipo,
+        string? edificio,
+        string? piso,
+        string? apartamento,
+        string? indicaciones)
+    {
+        if (tipo == TipoLugar.Edificio && string.IsNullOrWhiteSpace(edificio))
+            return MensajeEdificioSinNombre;
+
+        if (ExcedeLongitud(edificio, 100)
+            || ExcedeLongitud(piso, 20)
+            || ExcedeLongitud(apartamento, 20)
+            || ExcedeLongitud(indicaciones, 150))
+            return MensajeDetallesDireccionMuyLargos;
+
+        return null;
+    }
+
+    private static bool ExcedeLongitud(string? valor, int maximo) => valor != null && valor.Trim().Length > maximo;
+
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
     private static bool LatitudValida(double valor) => valor >= -90 && valor <= 90;
 
@@ -117,10 +199,20 @@ public sealed class ServicioEnvios : IServicioEnvios
             Modalidad = v.Modalidad,
             OrigenLatitud = d.OrigenLatitud,
             OrigenLongitud = d.OrigenLongitud,
-            OrigenReferencia = d.OrigenReferencia?.Trim(),
+            OrigenReferencia = Limpiar(d.OrigenReferencia),
+            OrigenTipoLugar = v.OrigenTipoLugar,
+            OrigenEdificio = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenEdificio) : null,
+            OrigenPiso = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenPiso) : null,
+            OrigenApartamento = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenApartamento) : null,
+            OrigenIndicaciones = Limpiar(d.OrigenIndicaciones),
             DestinoLatitud = d.DestinoLatitud,
             DestinoLongitud = d.DestinoLongitud,
-            DestinoReferencia = d.DestinoReferencia?.Trim(),
+            DestinoReferencia = Limpiar(d.DestinoReferencia),
+            DestinoTipoLugar = v.DestinoTipoLugar,
+            DestinoEdificio = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoEdificio) : null,
+            DestinoPiso = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoPiso) : null,
+            DestinoApartamento = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoApartamento) : null,
+            DestinoIndicaciones = Limpiar(d.DestinoIndicaciones),
             ContactoNombre = d.ContactoNombre!.Trim(),
             ContactoTelefono = d.ContactoTelefono!.Trim(),
             DescripcionPaquete = d.DescripcionPaquete!.Trim(),
@@ -157,7 +249,17 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.CreadoEnUtc,
                 EstimadorViaje.Minutos(e.DistanciaKm),
                 e.CodigoRecogida,
-                e.CodigoEntrega))
+                e.CodigoEntrega,
+                e.OrigenTipoLugar.ToString(),
+                e.OrigenEdificio,
+                e.OrigenPiso,
+                e.OrigenApartamento,
+                e.OrigenIndicaciones,
+                e.DestinoTipoLugar.ToString(),
+                e.DestinoEdificio,
+                e.DestinoPiso,
+                e.DestinoApartamento,
+                e.DestinoIndicaciones))
             .ToListAsync();
     }
 
@@ -291,7 +393,17 @@ public sealed class ServicioEnvios : IServicioEnvios
             envio.ContactoNombre,
             envio.ContactoTelefono,
             envio.DescripcionPaquete,
-            envio.Tamano.ToString()));
+            envio.Tamano.ToString(),
+            envio.OrigenTipoLugar.ToString(),
+            envio.OrigenEdificio,
+            envio.OrigenPiso,
+            envio.OrigenApartamento,
+            envio.OrigenIndicaciones,
+            envio.DestinoTipoLugar.ToString(),
+            envio.DestinoEdificio,
+            envio.DestinoPiso,
+            envio.DestinoApartamento,
+            envio.DestinoIndicaciones));
     }
 
     public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId, string? codigo) =>

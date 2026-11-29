@@ -11,6 +11,7 @@ import { MapaPuntos } from '../../componentes/MapaPuntos'
 import { Mensaje } from '../../componentes/Mensaje'
 import { useActualizacionAutomatica } from '../../componentes/useActualizacionAutomatica'
 import { mismosDatos } from '../../utilidades/comparar'
+import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearMinutos, numeroGuia } from '../../utilidades/formato'
 import { useDireccionesEntrega } from './useDireccionesEntrega'
 
@@ -42,10 +43,6 @@ interface Datos {
 
 function enlaceComoLlegar(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
-}
-
-function enlaceWaze(lat: number, lng: number): string {
-  return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`
 }
 
 function enlaceTelefono(telefono: string): string {
@@ -238,6 +235,15 @@ export function DetalleEntrega() {
                     Recogida
                   </h3>
                   <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionOrigen)}</div>
+                  <p className="punto__referencia">
+                    {describirDetalleDireccion({
+                      tipoLugar: ruta.origenTipoLugar,
+                      edificio: ruta.origenEdificio,
+                      piso: ruta.origenPiso,
+                      apartamento: ruta.origenApartamento,
+                      indicaciones: ruta.origenIndicaciones,
+                    })}
+                  </p>
                   {ruta.origenReferencia && <p className="punto__referencia">Referencia: {ruta.origenReferencia}</p>}
                   <div className="punto__enlaces">
                     <a
@@ -248,15 +254,6 @@ export function DetalleEntrega() {
                     >
                       Cómo llegar a la recogida
                       <span className="solo-lector"> (se abre en una pestaña nueva)</span>
-                    </a>
-                    <a
-                      className="boton boton--secundario"
-                      href={enlaceWaze(ruta.origenLatitud, ruta.origenLongitud)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Abrir en Waze
-                      <span className="solo-lector"> para la recogida (se abre en una pestaña nueva)</span>
                     </a>
                   </div>
                 </section>
@@ -269,6 +266,15 @@ export function DetalleEntrega() {
                     Entrega
                   </h3>
                   <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionDestino)}</div>
+                  <p className="punto__referencia">
+                    {describirDetalleDireccion({
+                      tipoLugar: ruta.destinoTipoLugar,
+                      edificio: ruta.destinoEdificio,
+                      piso: ruta.destinoPiso,
+                      apartamento: ruta.destinoApartamento,
+                      indicaciones: ruta.destinoIndicaciones,
+                    })}
+                  </p>
                   {ruta.destinoReferencia && <p className="punto__referencia">Referencia: {ruta.destinoReferencia}</p>}
                   <div className="punto__enlaces">
                     <a
@@ -279,15 +285,6 @@ export function DetalleEntrega() {
                     >
                       Cómo llegar a la entrega
                       <span className="solo-lector"> (se abre en una pestaña nueva)</span>
-                    </a>
-                    <a
-                      className="boton boton--secundario"
-                      href={enlaceWaze(ruta.destinoLatitud, ruta.destinoLongitud)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Abrir en Waze
-                      <span className="solo-lector"> para la entrega (se abre en una pestaña nueva)</span>
                     </a>
                   </div>
                 </section>

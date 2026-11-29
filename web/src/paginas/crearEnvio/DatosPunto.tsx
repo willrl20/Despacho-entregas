@@ -1,4 +1,4 @@
-import { Campo } from '../../componentes/Campo'
+import type { ReactNode } from 'react'
 import type { Punto } from '../../utilidades/geo'
 import { useDireccionPunto } from './useDireccionPunto'
 
@@ -7,22 +7,12 @@ interface PropiedadesDatosPunto {
   nombre: string
   clase: 'recogida' | 'entrega'
   punto: Punto | null
-  referencia: string
-  nombreCampo: string
-  alCambiarReferencia: (valor: string) => void
+  children?: ReactNode
 }
 
 const SIN_DIRECCION = 'Punto marcado en el mapa'
 
-export function DatosPunto({
-  numero,
-  nombre,
-  clase,
-  punto,
-  referencia,
-  nombreCampo,
-  alCambiarReferencia,
-}: PropiedadesDatosPunto) {
+export function DatosPunto({ numero, nombre, clase, punto, children }: PropiedadesDatosPunto) {
   const { cargando, direccion } = useDireccionPunto(punto)
 
   return (
@@ -38,14 +28,7 @@ export function DatosPunto({
         {punto && cargando && 'Buscando dirección...'}
         {punto && !cargando && (direccion ?? SIN_DIRECCION)}
       </p>
-      <Campo
-        etiqueta={`Referencia de ${nombre === 'Recogida' ? 'la recogida' : 'la entrega'} (opcional)`}
-        name={nombreCampo}
-        maxLength={200}
-        placeholder={clase === 'recogida' ? 'Casa con portón negro' : 'Oficina en el segundo piso'}
-        value={referencia}
-        onChange={(evento) => alCambiarReferencia(evento.target.value)}
-      />
+      {children}
     </section>
   )
 }

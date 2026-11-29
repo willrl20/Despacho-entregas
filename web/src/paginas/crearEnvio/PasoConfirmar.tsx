@@ -1,4 +1,5 @@
 import type { Cotizacion } from '../../api/tipos'
+import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearDistancia, formatearMinutos, formatearPrecio, nombreTamano } from '../../utilidades/formato'
 import type { FormularioEnvio } from './formulario'
 
@@ -8,10 +9,22 @@ interface PropiedadesPasoConfirmar {
   calculando: boolean
 }
 
-const TEXTO_PUNTO_SIN_REFERENCIA = 'Punto marcado en el mapa'
-
 export function PasoConfirmar({ formulario, cotizacion, calculando }: PropiedadesPasoConfirmar) {
   const recibe = formulario.modalidad !== 'Recibir'
+  const detalleOrigen = describirDetalleDireccion({
+    tipoLugar: formulario.origenTipoLugar ?? 'Otro',
+    edificio: formulario.origenEdificio.trim() || null,
+    piso: formulario.origenPiso.trim() || null,
+    apartamento: formulario.origenApartamento.trim() || null,
+    indicaciones: formulario.origenIndicaciones.trim() || null,
+  })
+  const detalleDestino = describirDetalleDireccion({
+    tipoLugar: formulario.destinoTipoLugar ?? 'Otro',
+    edificio: formulario.destinoEdificio.trim() || null,
+    piso: formulario.destinoPiso.trim() || null,
+    apartamento: formulario.destinoApartamento.trim() || null,
+    indicaciones: formulario.destinoIndicaciones.trim() || null,
+  })
 
   return (
     <>
@@ -42,9 +55,25 @@ export function PasoConfirmar({ formulario, cotizacion, calculando }: Propiedade
         <dt>Tipo</dt>
         <dd>{formulario.modalidad === 'Recibir' ? 'Recibir: me traen algo a mí' : 'Enviar: yo entrego un paquete'}</dd>
         <dt>Recogida</dt>
-        <dd>{formulario.origenReferencia.trim() || TEXTO_PUNTO_SIN_REFERENCIA}</dd>
+        <dd>
+          {detalleOrigen}
+          {formulario.origenReferencia.trim() && (
+            <>
+              <br />
+              Referencia: {formulario.origenReferencia.trim()}
+            </>
+          )}
+        </dd>
         <dt>Entrega</dt>
-        <dd>{formulario.destinoReferencia.trim() || TEXTO_PUNTO_SIN_REFERENCIA}</dd>
+        <dd>
+          {detalleDestino}
+          {formulario.destinoReferencia.trim() && (
+            <>
+              <br />
+              Referencia: {formulario.destinoReferencia.trim()}
+            </>
+          )}
+        </dd>
         <dt>Paquete</dt>
         <dd>{formulario.descripcion.trim()}</dd>
         <dt>Tamaño</dt>

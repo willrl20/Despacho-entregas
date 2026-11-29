@@ -31,11 +31,43 @@ public class NegocioDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
+            entity.Property(e => e.OrigenTipoLugar)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             entity.Property(e => e.OrigenReferencia)
                 .HasMaxLength(200);
 
+            entity.Property(e => e.OrigenEdificio)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.OrigenPiso)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.OrigenApartamento)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.OrigenIndicaciones)
+                .HasMaxLength(150);
+
+            entity.Property(e => e.DestinoTipoLugar)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             entity.Property(e => e.DestinoReferencia)
                 .HasMaxLength(200);
+
+            entity.Property(e => e.DestinoEdificio)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.DestinoPiso)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.DestinoApartamento)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.DestinoIndicaciones)
+                .HasMaxLength(150);
 
             entity.Property(e => e.ContactoNombre)
                 .IsRequired()

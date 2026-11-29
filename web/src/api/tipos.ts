@@ -23,6 +23,8 @@ export type EstadoEnvio = 'Pendiente' | 'Asignado' | 'EnRuta' | 'Entregado' | 'C
 
 export type TamanoPaquete = 'Pequeno' | 'Mediano' | 'Grande'
 
+export type TipoLugar = 'Casa' | 'Edificio' | 'Negocio' | 'Otro'
+
 export interface Envio {
   id: number
   modalidad: string
@@ -39,6 +41,16 @@ export interface Envio {
 export interface EnvioCliente extends Envio {
   codigoRecogida: string | null
   codigoEntrega: string | null
+  origenTipoLugar: TipoLugar
+  origenEdificio: string | null
+  origenPiso: string | null
+  origenApartamento: string | null
+  origenIndicaciones: string | null
+  destinoTipoLugar: TipoLugar
+  destinoEdificio: string | null
+  destinoPiso: string | null
+  destinoApartamento: string | null
+  destinoIndicaciones: string | null
 }
 
 export type ModalidadEnvio = 'Enviar' | 'Recibir'
@@ -55,6 +67,16 @@ export interface DatosEnvio {
   contactoTelefono: string
   descripcionPaquete: string
   tamano: TamanoPaquete
+  origenTipoLugar: TipoLugar | null
+  origenEdificio: string | null
+  origenPiso: string | null
+  origenApartamento: string | null
+  origenIndicaciones: string | null
+  destinoTipoLugar: TipoLugar | null
+  destinoEdificio: string | null
+  destinoPiso: string | null
+  destinoApartamento: string | null
+  destinoIndicaciones: string | null
 }
 
 export interface Cotizacion {
@@ -97,6 +119,16 @@ export interface RutaEnvio {
   contactoTelefono: string
   descripcionPaquete: string
   tamano: TamanoPaquete
+  origenTipoLugar: TipoLugar
+  origenEdificio: string | null
+  origenPiso: string | null
+  origenApartamento: string | null
+  origenIndicaciones: string | null
+  destinoTipoLugar: TipoLugar
+  destinoEdificio: string | null
+  destinoPiso: string | null
+  destinoApartamento: string | null
+  destinoIndicaciones: string | null
 }
 
 export interface DireccionesEnvio {

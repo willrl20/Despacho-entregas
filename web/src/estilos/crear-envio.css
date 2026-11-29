@@ -133,6 +133,40 @@
   gap: var(--espacio-8);
 }
 
+.tipos-lugar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-8);
+}
+
+.opcion--tipo {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--espacio-8);
+  min-height: 0;
+  padding: var(--espacio-12) var(--espacio-8);
+  text-align: center;
+}
+
+.opcion--tipo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.icono-lugar {
+  display: block;
+  width: 32px;
+  height: 32px;
+  color: var(--color-secundario);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .opcion--caja {
   flex-direction: column;
   justify-content: flex-end;
@@ -306,6 +340,10 @@
 
   .opcion--caja {
     padding: var(--espacio-16);
+  }
+
+  .tipos-lugar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
