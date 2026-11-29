@@ -24,6 +24,7 @@ public sealed class ServicioEnvios : IServicioEnvios
     public const string MensajeTransicionInvalida = "El envío no puede cambiar a ese estado.";
     public const string MensajeNoPuedeCancelar = "Solo el cliente del envío o un Administrador pueden cancelarlo.";
     public const string MensajeSinRuta = "No puedes ver la ruta de este envío.";
+    public const string MensajeMetodoPagoInvalido = "Elige cómo vas a pagar: Efectivo o Tarjeta.";
     public const string MensajeTipoLugarInvalido = "El tipo de lugar no es válido. Elige Casa, Edificio, Negocio u Otro.";
     public const string MensajeEdificioSinNombre = "Si el lugar es un edificio, escribe el nombre de la torre o edificio.";
     public const string MensajeDetallesDireccionMuyLargos = "Los detalles de la dirección son demasiado largos.";
@@ -41,7 +42,8 @@ public sealed class ServicioEnvios : IServicioEnvios
         double DistanciaKm,
         decimal Costo,
         TipoLugar OrigenTipoLugar,
-        TipoLugar DestinoTipoLugar);
+        TipoLugar DestinoTipoLugar,
+        MetodoPago MetodoPago);
 
     public const string TituloEnvioAceptado = "Tu envío fue aceptado";
     public const string TituloEnvioEntregado = "Tu envío fue entregado";
@@ -112,6 +114,12 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (errorDestino != null)
             return Resultado<Validado>.Falla(errorDestino);
 
+        // Si no llega (versiones anteriores de la página), se toma efectivo.
+        var metodoPago = MetodoPago.Efectivo;
+        if (!string.IsNullOrWhiteSpace(datos.MetodoPago)
+            && (!Enum.TryParse(datos.MetodoPago.Trim(), true, out metodoPago) || !Enum.IsDefined(metodoPago) || datos.MetodoPago.Trim().All(char.IsDigit)))
+            return Resultado<Validado>.Falla(MensajeMetodoPagoInvalido);
+
         var distancia = TarifaEnvio.CalcularDistanciaKm(datos.OrigenLatitud, datos.OrigenLongitud, datos.DestinoLatitud, datos.DestinoLongitud);
         if (distancia < 0.05)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
@@ -125,7 +133,8 @@ public sealed class ServicioEnvios : IServicioEnvios
             distancia,
             TarifaEnvio.CalcularCosto(distancia, tamano),
             origenTipo,
-            destinoTipo));
+            destinoTipo,
+            metodoPago));
     }
 
     private static bool TryParseTipoLugar(string? valor, out TipoLugar tipo)
@@ -219,6 +228,7 @@ public sealed class ServicioEnvios : IServicioEnvios
             Tamano = v.Tamano,
             DistanciaKm = v.DistanciaKm,
             Costo = v.Costo,
+            MetodoPago = v.MetodoPago,
             CreadoEnUtc = _reloj.AhoraUtc
         };
 
@@ -259,7 +269,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DestinoEdificio,
                 e.DestinoPiso,
                 e.DestinoApartamento,
-                e.DestinoIndicaciones))
+                e.DestinoIndicaciones,
+                e.MetodoPago.ToString()))
             .ToListAsync();
     }
 
@@ -277,7 +288,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.Costo,
                 e.RepartidorId,
                 e.CreadoEnUtc,
-                EstimadorViaje.Minutos(e.DistanciaKm)))
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
             .ToListAsync();
     }
 
@@ -312,7 +324,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.CreadoEnUtc,
-                EstimadorViaje.Minutos(e.DistanciaKm)))
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
             .ToListAsync();
 
         return Resultado<IReadOnlyList<EnvioDisponible>>.Ok(envios);
@@ -338,7 +351,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.Costo,
                 e.RepartidorId,
                 e.CreadoEnUtc,
-                EstimadorViaje.Minutos(e.DistanciaKm)))
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
             .ToListAsync();
 
         return Resultado<IReadOnlyList<EnvioResumen>>.Ok(entregas);
@@ -403,7 +417,8 @@ public sealed class ServicioEnvios : IServicioEnvios
             envio.DestinoEdificio,
             envio.DestinoPiso,
             envio.DestinoApartamento,
-            envio.DestinoIndicaciones));
+            envio.DestinoIndicaciones,
+            envio.MetodoPago.ToString()));
     }
 
     public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId, string? codigo) =>

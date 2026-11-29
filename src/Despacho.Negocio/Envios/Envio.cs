@@ -31,6 +31,7 @@ public class Envio
     public TamanoPaquete Tamano { get; set; }
     public double DistanciaKm { get; set; }
     public decimal Costo { get; set; }
+    public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
     public string? CodigoRecogida { get; set; }
     public string? CodigoEntrega { get; set; }
     public int IntentosRecogida { get; set; }

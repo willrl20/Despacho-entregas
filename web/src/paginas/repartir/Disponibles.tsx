@@ -137,6 +137,9 @@ export function Disponibles() {
                 costo={envio.costo}
                 minutosEstimados={envio.minutosEstimados}
               />
+              <p className="cobro">
+                {envio.metodoPago === 'Tarjeta' ? 'Paga con tarjeta' : 'Paga en efectivo'}
+              </p>
               {envio.yaNoDisponible ? (
                 <Boton disabled>Ya no está disponible</Boton>
               ) : (

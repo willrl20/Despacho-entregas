@@ -114,6 +114,11 @@ namespace Despacho.Negocio.Datos.Migraciones
                         .IsConcurrencyToken()
                         .HasColumnType("int");
 
+                    b.Property<string>("MetodoPago")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Modalidad")
                         .IsRequired()
                         .HasMaxLength(20)

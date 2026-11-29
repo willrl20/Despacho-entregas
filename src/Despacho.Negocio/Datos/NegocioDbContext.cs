@@ -54,6 +54,10 @@ public class NegocioDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
+            entity.Property(e => e.MetodoPago)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             entity.Property(e => e.DestinoReferencia)
                 .HasMaxLength(200);
 

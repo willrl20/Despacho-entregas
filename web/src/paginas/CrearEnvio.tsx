@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { mensajeDeError } from '../api/cliente'
 import { cotizarEnvio, crearEnvio } from '../api/envios'
-import type { Cotizacion } from '../api/tipos'
+import type { Cotizacion, MetodoPago } from '../api/tipos'
 import { Boton } from '../componentes/Boton'
 import { IndicadorPasos } from '../componentes/IndicadorPasos'
 import { LanzamientoCaja } from '../componentes/LanzamientoCaja'
@@ -33,6 +33,7 @@ export function CrearEnvio() {
   const [errorApi, setErrorApi] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
   const [creadoId, setCreadoId] = useState<number | null>(null)
+  const [metodoPago, setMetodoPago] = useState<MetodoPago | null>(null)
   const titulo = useRef<HTMLHeadingElement>(null)
   const pasoAnterior = useRef(paso)
 
@@ -89,11 +90,15 @@ export function CrearEnvio() {
 
     const datos = aDatosEnvio(formulario)
     if (!datos || !cotizacion) return
+    if (!metodoPago) {
+      setErrorValidacion('Elige cómo vas a pagar: efectivo o tarjeta.')
+      return
+    }
 
     setErrorApi(null)
     setCreando(true)
     try {
-      const respuesta = await crearEnvio(datos)
+      const respuesta = await crearEnvio({ ...datos, metodoPago })
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         navigate(`/envios/${respuesta.id}`, { replace: true })
       } else {
@@ -127,7 +132,16 @@ export function CrearEnvio() {
           {paso === 2 && <PasoPuntos formulario={formulario} cambiar={cambiar} />}
           {paso === 3 && <PasoPaquete formulario={formulario} cambiar={cambiar} />}
           {paso === ULTIMO_PASO && (
-            <PasoConfirmar formulario={formulario} cotizacion={cotizacion} calculando={calculando} />
+            <PasoConfirmar
+              formulario={formulario}
+              cotizacion={cotizacion}
+              calculando={calculando}
+              metodoPago={metodoPago}
+              alElegirPago={(metodo) => {
+                setErrorValidacion(null)
+                setMetodoPago(metodo)
+              }}
+            />
           )}
 
           <Mensaje tipo="error" texto={errorValidacion ?? errorApi} />

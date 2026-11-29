@@ -15,6 +15,7 @@ interface PropiedadesNavegacion {
   recogida: Punto
   entrega: Punto
   textoAccion: string
+  cobro?: string | null
   alAccion: () => void
   alSalir: () => void
 }
@@ -90,6 +91,7 @@ export function NavegacionEnApp({
   recogida,
   entrega,
   textoAccion,
+  cobro = null,
   alAccion,
   alSalir,
 }: PropiedadesNavegacion) {
@@ -141,6 +143,7 @@ export function NavegacionEnApp({
           <IconoManiobra flecha="llegada" />
           <p className="navegacion__distancia">Llegaste a {lugar}</p>
         </div>
+        {cobro && <p className="cobro cobro--ahora">{cobro}</p>}
         <Boton variante="principal" onClick={alAccion}>
           {textoAccion}
         </Boton>

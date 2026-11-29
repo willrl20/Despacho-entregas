@@ -21,4 +21,5 @@ public sealed record DatosEnvio(
     string? DestinoEdificio = null,
     string? DestinoPiso = null,
     string? DestinoApartamento = null,
-    string? DestinoIndicaciones = null);
+    string? DestinoIndicaciones = null,
+    string? MetodoPago = null);

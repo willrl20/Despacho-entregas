@@ -23,4 +23,5 @@ public sealed record RutaEnvio(
     string? DestinoEdificio,
     string? DestinoPiso,
     string? DestinoApartamento,
-    string? DestinoIndicaciones);
+    string? DestinoIndicaciones,
+    string MetodoPago);

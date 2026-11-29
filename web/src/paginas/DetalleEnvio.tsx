@@ -13,7 +13,8 @@ import { Mensaje } from '../componentes/Mensaje'
 import { useActualizacionAutomatica } from '../componentes/useActualizacionAutomatica'
 import { avisoDeCambio } from '../utilidades/avisosEnvio'
 import { mismosDatos } from '../utilidades/comparar'
-import { formatearFecha, formatearMinutos, numeroGuia } from '../utilidades/formato'
+import { formatearFecha, formatearMinutos, formatearPrecio, numeroGuia } from '../utilidades/formato'
+import { nombreMetodoPago, textoPagoCliente } from '../utilidades/pago'
 
 const MENSAJE_NO_ENCONTRADO = 'No encontramos ese envío. Vuelve a tus envíos y elige otro.'
 
@@ -124,6 +125,16 @@ export function DetalleEnvio() {
             <dl className="detalle__datos">
               <dt>Modalidad</dt>
               <dd>{envio.modalidad}</dd>
+              <dt>Pago</dt>
+              <dd>
+                {formatearPrecio(envio.costo)}, {nombreMetodoPago(envio.metodoPago).toLowerCase()}
+                {(envio.estado === 'Pendiente' || envio.estado === 'Asignado' || envio.estado === 'EnRuta') && (
+                  <>
+                    <br />
+                    <span className="tarjeta__apoyo">{textoPagoCliente(envio.metodoPago, envio.modalidad)}</span>
+                  </>
+                )}
+              </dd>
               <dt>Viaje estimado</dt>
               <dd>{formatearMinutos(envio.minutosEstimados)}</dd>
               <dt>Creado el</dt>

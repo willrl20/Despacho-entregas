@@ -1,15 +1,24 @@
-import type { Cotizacion } from '../../api/tipos'
+import type { Cotizacion, MetodoPago } from '../../api/tipos'
 import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearDistancia, formatearMinutos, formatearPrecio, nombreTamano } from '../../utilidades/formato'
+import { momentoDeCobro } from '../../utilidades/pago'
 import type { FormularioEnvio } from './formulario'
 
 interface PropiedadesPasoConfirmar {
   formulario: FormularioEnvio
   cotizacion: Cotizacion | null
   calculando: boolean
+  metodoPago: MetodoPago | null
+  alElegirPago: (metodo: MetodoPago) => void
 }
 
-export function PasoConfirmar({ formulario, cotizacion, calculando }: PropiedadesPasoConfirmar) {
+const OPCIONES_PAGO: { valor: MetodoPago; titulo: string; descripcion: string }[] = [
+  { valor: 'Efectivo', titulo: 'Efectivo', descripcion: 'Le pagas en efectivo al repartidor.' },
+  { valor: 'Tarjeta', titulo: 'Tarjeta', descripcion: 'Pagas con tu tarjeta en el datáfono del repartidor.' },
+]
+
+export function PasoConfirmar({ formulario, cotizacion, calculando, metodoPago, alElegirPago }: PropiedadesPasoConfirmar) {
+  const cuandoPaga = momentoDeCobro(formulario.modalidad ?? 'Enviar') === 'recogida' ? 'cuando recoja el paquete' : 'cuando te lo entregue'
   const recibe = formulario.modalidad !== 'Recibir'
   const detalleOrigen = describirDetalleDireccion({
     tipoLugar: formulario.origenTipoLugar ?? 'Otro',
@@ -49,6 +58,28 @@ export function PasoConfirmar({ formulario, cotizacion, calculando }: Propiedade
 
       {cotizacion && (
         <p className="precio__tiempo">Viaje estimado: {formatearMinutos(cotizacion.minutosEstimados)}</p>
+      )}
+
+      {cotizacion && (
+        <fieldset className="grupo">
+          <legend>¿Cómo vas a pagar?</legend>
+          <p className="tarjeta__apoyo">Pagas {cuandoPaga}.</p>
+          {OPCIONES_PAGO.map((opcion) => (
+            <label key={opcion.valor} className="opcion">
+              <input
+                type="radio"
+                name="metodoPago"
+                value={opcion.valor}
+                checked={metodoPago === opcion.valor}
+                onChange={() => alElegirPago(opcion.valor)}
+              />
+              <span className="opcion__texto">
+                <strong>{opcion.titulo}</strong>
+                <span>{opcion.descripcion}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
       )}
 
       <dl className="detalle__datos">

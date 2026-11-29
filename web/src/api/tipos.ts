@@ -25,6 +25,8 @@ export type TamanoPaquete = 'Pequeno' | 'Mediano' | 'Grande'
 
 export type TipoLugar = 'Casa' | 'Edificio' | 'Negocio' | 'Otro'
 
+export type MetodoPago = 'Efectivo' | 'Tarjeta'
+
 export interface Envio {
   id: number
   modalidad: string
@@ -36,6 +38,7 @@ export interface Envio {
   repartidorId: number | null
   creadoEnUtc: string
   minutosEstimados: number
+  metodoPago: MetodoPago
 }
 
 export interface EnvioCliente extends Envio {
@@ -77,6 +80,7 @@ export interface DatosEnvio {
   destinoPiso: string | null
   destinoApartamento: string | null
   destinoIndicaciones: string | null
+  metodoPago?: MetodoPago | null
 }
 
 export interface Cotizacion {
@@ -103,6 +107,7 @@ export interface EnvioDisponible {
   costo: number
   creadoEnUtc: string
   minutosEstimados: number
+  metodoPago: MetodoPago
 }
 
 export interface RutaEnvio {
@@ -129,6 +134,7 @@ export interface RutaEnvio {
   destinoPiso: string | null
   destinoApartamento: string | null
   destinoIndicaciones: string | null
+  metodoPago: MetodoPago
 }
 
 export interface DireccionesEnvio {

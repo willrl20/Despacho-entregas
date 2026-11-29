@@ -113,3 +113,29 @@
 .disponible--ocupado .guia {
   opacity: 0.6;
 }
+
+.cobro {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+}
+
+.cobro--destacado {
+  padding: var(--espacio-12) var(--espacio-16);
+  color: var(--color-texto);
+  font-size: var(--texto-16);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.cobro--ahora {
+  padding: var(--espacio-12) var(--espacio-16);
+  color: var(--color-texto);
+  font-size: var(--texto-16);
+  font-weight: 700;
+  background: var(--color-fondo);
+  border: 2px solid var(--color-principal);
+  border-left-width: 8px;
+  border-radius: 12px;
+}
