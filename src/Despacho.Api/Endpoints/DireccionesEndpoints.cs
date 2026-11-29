@@ -15,7 +15,7 @@ public static class DireccionesEndpoints
             if (resultado.Exito)
                 return Results.Ok(resultado.Valor);
             return TraducirError(resultado.Error!);
-        }).RequiereSesion();
+        }).RequiereSesion().RequireRateLimiting(LimitesPeticiones.PoliticaApisExternas);
 
         grupo.MapGet("/punto", async (string? latitud, string? longitud, IServicioDirecciones servicio) =>
         {
@@ -23,7 +23,7 @@ public static class DireccionesEndpoints
             if (resultado.Exito)
                 return Results.Ok(new { direccion = resultado.Valor });
             return TraducirError(resultado.Error!);
-        }).RequiereSesion();
+        }).RequiereSesion().RequireRateLimiting(LimitesPeticiones.PoliticaApisExternas);
 
         return app;
     }

@@ -97,7 +97,7 @@ public static class RepartidorEndpoints
             if (resultado.Error == PlanificadorOpenRouteService.MensajeNoConfigurado || resultado.Error == PlanificadorOpenRouteService.MensajeNoDisponible)
                 return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status503ServiceUnavailable);
             return Results.BadRequest(new { error = resultado.Error });
-        }).RequiereRol(Rol.Estandar);
+        }).RequiereRol(Rol.Estandar).RequireRateLimiting(LimitesPeticiones.PoliticaApisExternas);
 
         return app;
     }

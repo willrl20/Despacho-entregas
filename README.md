@@ -562,3 +562,19 @@ curl.exe -s "$base/api/auditoria?usuarioId=$idR&entidad=Usuario&desde=2026-11-01
 No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria`, el servicio de auditoría solo tiene el método de consulta, y `CoreDbContext` lanza una excepción y no guarda nada si algún código intenta modificar o borrar un registro.
 
 El historial vive en la base de datos, en el volumen `datos-sql`. Sobrevive a `docker compose down` (sin `-v`): al volver a ejecutar `docker compose up`, los registros siguen ahí. Solo `docker compose down -v` los borra, junto con el resto de los datos.
+
+## Seguridad
+
+Revisión hecha contra una lista de 10 puntos comunes (límites de peticiones, secretos, validación, acceso a datos ajenos, contraseñas, sesiones y CORS).
+
+| Punto | Cómo lo cumple el proyecto |
+|---|---|
+| Límite de peticiones por IP | Toda la API: 300 por minuto. Iniciar sesión, registro, activar, reenviar activación, recuperar y restablecer contraseña: 20 cada 10 minutos. Buscar direcciones y calcular rutas (gastan la cuota de OpenCage y OpenRouteService): 30 por minuto. Al pasarse responde `429` con `{"error":"Demasiadas solicitudes. Espera un momento e intenta de nuevo."}` y la cabecera `Retry-After`. Está en `src/Despacho.Api/Seguridad/LimitesPeticiones.cs`. |
+| IP real detrás del proxy | La API usa `X-Forwarded-For` solo si la petición llega desde la propia máquina o una red privada (el proxy de Vite, Docker o el túnel). Desde internet esa cabecera se ignora, así que nadie puede inventar una IP para esquivar el límite. |
+| Intentos de contraseña | Además del límite por IP, cada cuenta se bloquea 15 minutos después de 5 contraseñas incorrectas seguidas. |
+| Secretos | Las claves (`DB_PASSWORD`, `OPENCAGE_API_KEY`, `OPENROUTESERVICE_API_KEY`, correo) están solo en `.env`, que no se sube al repositorio. En producción van en el panel de variables del servidor. |
+| Consultas y validación | Todo pasa por EF Core, que arma consultas parametrizadas; no hay SQL escrito a mano con datos del usuario. Cada servicio valida de nuevo en el servidor lo que llega del formulario. |
+| Datos ajenos | Cada servicio comprueba quién pregunta: un cliente solo ve sus envíos y su seguimiento, y solo el repartidor asignado puede actualizar la ubicación o pedir la navegación. |
+| Contraseñas y tokens | Las contraseñas se guardan con `PasswordHasher` de ASP.NET Core. Los tokens de sesión y de activación se guardan como huella SHA-256 (`HuellaToken`): si alguien copia la base, no puede usarlos para entrar. |
+| Sesiones | Vencen a las 8 horas y se revocan al cerrar sesión o al desactivar al usuario. |
+| CORS | No está abierto con `*`. El frontend llama a la API por el mismo origen gracias al proxy de Vite. |

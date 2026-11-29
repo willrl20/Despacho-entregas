@@ -1,4 +1,5 @@
 using Despacho.Api.Contratos;
+using Despacho.Api.Seguridad;
 using Despacho.Core.Sesiones;
 
 namespace Despacho.Api.Endpoints;
@@ -23,7 +24,7 @@ public static class SesionEndpoints
             if (resultado.Exito)
                 return Results.Ok(new { token = resultado.Valor });
             return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status401Unauthorized);
-        });
+        }).RequireRateLimiting(LimitesPeticiones.PoliticaCuenta);
 
         grupo.MapGet("/yo", async (HttpRequest request, IServicioSesion servicio) =>
         {

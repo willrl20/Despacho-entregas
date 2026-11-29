@@ -8,6 +8,8 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
+        // Le dice a la API la IP real de quien llama, para el límite de peticiones por IP.
+        xfwd: true,
       },
     },
   },

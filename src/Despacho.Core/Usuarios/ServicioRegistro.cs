@@ -90,7 +90,8 @@ public sealed class ServicioRegistro : IServicioRegistro
             return Resultado.Falla(MensajeEnlaceInvalido);
         }
 
-        var registro = await _db.TokensActivacion.FirstOrDefaultAsync(t => t.Token == token);
+        var huella = HuellaToken.Calcular(token);
+        var registro = await _db.TokensActivacion.FirstOrDefaultAsync(t => t.Token == huella);
         if (registro is null ||
             registro.Usado ||
             registro.Invalidado ||
@@ -146,7 +147,7 @@ public sealed class ServicioRegistro : IServicioRegistro
         _db.TokensActivacion.Add(new TokenActivacion
         {
             UsuarioId = usuario.Id,
-            Token = token,
+            Token = HuellaToken.Calcular(token),
             VenceEnUtc = _reloj.AhoraUtc + _opciones.Vigencia
         });
 

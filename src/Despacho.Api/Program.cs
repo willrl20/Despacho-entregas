@@ -1,4 +1,5 @@
 using Despacho.Api.Endpoints;
+using Despacho.Api.Seguridad;
 using Despacho.Core.Administracion;
 using Despacho.Core.Auditoria;
 using Despacho.Core.Comun;
@@ -17,6 +18,7 @@ using Despacho.Negocio.Direcciones;
 using Despacho.Negocio.Envios;
 using Despacho.Negocio.Navegacion;
 using Despacho.Negocio.Reportes;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,6 +58,8 @@ builder.Services.AddScoped<IServicioAuditoria, ServicioAuditoria>();
 builder.Services.AddScoped<IServicioDocumentos, ServicioDocumentos>();
 builder.Services.AddScoped<IServicioDirecciones, ServicioDirecciones>();
 builder.Services.Configure<RouteHandlerOptions>(opciones => opciones.ThrowOnBadRequest = false);
+builder.Services.Configure<ForwardedHeadersOptions>(LimitesPeticiones.ConfigurarProxies);
+builder.Services.AddRateLimiter(LimitesPeticiones.Configurar);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -87,6 +91,8 @@ using (var alcance = app.Services.CreateScope())
     await administracion.PromoverAdministradorInicialAsync(builder.Configuration["DESPACHO_ADMIN_CORREO"]);
 }
 
+app.UseForwardedHeaders();
+
 app.UseExceptionHandler(errores => errores.Run(async contexto =>
 {
     contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
@@ -100,6 +106,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.MapCuentas();
 app.MapSesion();
 app.MapUsuarios();
