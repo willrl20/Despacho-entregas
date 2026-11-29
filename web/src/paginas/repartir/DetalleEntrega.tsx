@@ -13,6 +13,8 @@ import { useActualizacionAutomatica } from '../../componentes/useActualizacionAu
 import { mismosDatos } from '../../utilidades/comparar'
 import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearMinutos, numeroGuia } from '../../utilidades/formato'
+import { AvisoUbicacion } from './AvisoUbicacion'
+import { useCompartirUbicacion } from './useCompartirUbicacion'
 import { useDireccionesEntrega } from './useDireccionesEntrega'
 
 type Accion = 'recoger' | 'entregar'
@@ -117,6 +119,7 @@ export function DetalleEntrega() {
   const ruta = datos?.ruta ?? null
   const activa = envio !== null && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')
   const direcciones = useDireccionesEntrega(idEnvio, activa)
+  const ubicacionPropia = useCompartirUbicacion(idEnvio, activa)
 
   const accion: Accion | null = envio?.estado === 'Asignado' ? 'recoger' : envio?.estado === 'EnRuta' ? 'entregar' : null
   const textosAccion = ACCIONES[pendiente ?? accion ?? 'recoger']
@@ -202,6 +205,7 @@ export function DetalleEntrega() {
           <section className="tarjeta" aria-labelledby="titulo-progreso-entrega">
             <h2 id="titulo-progreso-entrega">Estado de la entrega</h2>
             <LineaEstado estado={envio.estado} />
+            <AvisoUbicacion ubicacion={ubicacionPropia} />
             {accion && (
               <div className="acciones-entrega">
                 <Boton variante="principal" onClick={() => abrirDialogo(accion)}>
@@ -222,6 +226,8 @@ export function DetalleEntrega() {
                     soloLectura
                     origen={{ lat: ruta.origenLatitud, lng: ruta.origenLongitud }}
                     destino={{ lat: ruta.destinoLatitud, lng: ruta.destinoLongitud }}
+                    repartidor={ubicacionPropia.posicion}
+                    textoRepartidor="Tú"
                   />
                 </div>
               </section>
@@ -289,6 +295,10 @@ export function DetalleEntrega() {
                   </div>
                 </section>
               </div>
+
+              <p className="aviso-salida">
+                Si abres Google Maps, el cliente deja de ver tu ubicación hasta que vuelvas a DashGo.
+              </p>
 
               <section className="tarjeta" aria-labelledby="titulo-paquete-entrega">
                 <h2 id="titulo-paquete-entrega">Paquete y contacto</h2>

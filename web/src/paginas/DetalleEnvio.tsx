@@ -8,6 +8,7 @@ import { TarjetaCodigos } from '../componentes/TarjetaCodigos'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
 import { LineaEstado } from '../componentes/LineaEstado'
+import { MapaSeguimiento } from '../componentes/MapaSeguimiento'
 import { Mensaje } from '../componentes/Mensaje'
 import { useActualizacionAutomatica } from '../componentes/useActualizacionAutomatica'
 import { avisoDeCambio } from '../utilidades/avisosEnvio'
@@ -84,6 +85,7 @@ export function DetalleEnvio() {
   const envio = envios?.find((e) => e.id === idEnvio)
   const cargando = envios === null && errorCarga === null
   const noExiste = envios !== null && !envio
+  const enCurso = envio !== undefined && (envio.estado === 'Asignado' || envio.estado === 'EnRuta')
   const puedeCancelar = envio !== undefined && (envio.estado === 'Pendiente' || envio.estado === 'Asignado')
 
   return (
@@ -128,6 +130,8 @@ export function DetalleEnvio() {
               <dd>{formatearFecha(envio.creadoEnUtc)}</dd>
             </dl>
           </section>
+
+          {enCurso && <MapaSeguimiento idEnvio={envio.id} estado={envio.estado} />}
 
           <TarjetaCodigos
             modalidad={envio.modalidad}

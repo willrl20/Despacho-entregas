@@ -135,3 +135,20 @@ export interface DireccionesEnvio {
   direccionOrigen: string
   direccionDestino: string
 }
+
+export interface PuntoSeguimiento {
+  latitud: number
+  longitud: number
+}
+
+export interface SeguimientoEnvio {
+  id: number
+  estado: EstadoEnvio
+  enCurso: boolean
+  recogida: PuntoSeguimiento | null
+  entrega: PuntoSeguimiento | null
+  ubicacion: PuntoSeguimiento | null
+  segundosDesdeActualizacion: number | null
+  distanciaRestanteKm: number | null
+  minutosRestantes: number | null
+}

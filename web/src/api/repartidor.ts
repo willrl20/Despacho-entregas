@@ -37,3 +37,10 @@ export function marcarRecogido(id: number, codigo: string): Promise<RespuestaMen
 export function marcarEntregado(id: number, codigo: string): Promise<RespuestaMensaje> {
   return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/entregar`, { metodo: 'POST', cuerpo: { codigo } })
 }
+
+export function actualizarUbicacion(id: number, latitud: number, longitud: number): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/repartidor/envios/${id}/ubicacion`, {
+    metodo: 'POST',
+    cuerpo: { latitud, longitud },
+  })
+}

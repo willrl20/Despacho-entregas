@@ -21,6 +21,8 @@ interface PropiedadesMapaPuntos {
   origenMovible?: boolean
   destinoMovible?: boolean
   mostrarRuta?: boolean
+  repartidor?: Punto | null
+  textoRepartidor?: string
 }
 
 const SANTO_DOMINGO: [number, number] = [18.4861, -69.9312]
@@ -37,6 +39,20 @@ function crearIcono(clase: string, numero: string): L.DivIcon {
 
 const ICONO_RECOGIDA = crearIcono('marcador--recogida', '1')
 const ICONO_ENTREGA = crearIcono('marcador--entrega', '2')
+
+const MOTO_SVG =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
+  '<circle cx="5.5" cy="16.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/>' +
+  '<circle cx="18.5" cy="16.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/>' +
+  '<path d="M5.5 16.5h6l3-6h-4M14.5 10.5l4 6M14 6.5h3l1.5 4" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+const ICONO_REPARTIDOR = L.divIcon({
+  className: 'marcador marcador--repartidor',
+  html: `<span class="marcador__moto">${MOTO_SVG}</span>`,
+  iconSize: [40, 40],
+  iconAnchor: [20, 20],
+})
 
 function reducirMovimiento(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -85,6 +101,8 @@ export function MapaPuntos({
   origenMovible = true,
   destinoMovible = true,
   mostrarRuta = true,
+  repartidor = null,
+  textoRepartidor = 'Repartidor',
 }: PropiedadesMapaPuntos) {
   const inicial = origen ?? destino
   const ajuste =
@@ -135,6 +153,16 @@ export function MapaPuntos({
             draggable={!soloLectura && destinoMovible}
             title="Entrega"
             eventHandlers={{ dragend: (evento) => moverMarcador('destino', evento) }}
+          />
+        )}
+        {repartidor && (
+          <Marker
+            position={[repartidor.lat, repartidor.lng]}
+            icon={ICONO_REPARTIDOR}
+            title={textoRepartidor}
+            alt={textoRepartidor}
+            keyboard={false}
+            zIndexOffset={1000}
           />
         )}
       </MapContainer>
