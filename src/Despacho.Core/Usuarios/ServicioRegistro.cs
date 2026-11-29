@@ -151,6 +151,10 @@ public sealed class ServicioRegistro : IServicioRegistro
             VenceEnUtc = _reloj.AhoraUtc + _opciones.Vigencia
         });
 
-        _cola.Encolar(usuario.Correo, "Activa tu cuenta", $"Para activar tu cuenta abre este enlace: {_opciones.UrlBase}?token={token}");
+        var horas = (int)Math.Round(_opciones.Vigencia.TotalHours);
+        _cola.Encolar(
+            usuario.Correo,
+            "Activa tu cuenta",
+            $"¡Bienvenido a DashGo!\n\nPara activar tu cuenta abre este enlace: {_opciones.UrlBase}?token={token}\n\nEl enlace vence en {horas} horas.");
     }
 }

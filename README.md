@@ -148,7 +148,7 @@ Nunca se guardan en el repositorio. En PowerShell se ponen con `$env:NOMBRE = "<
 | Variable | Para qué |
 |---|---|
 | `DESPACHO_CONEXION` | Cadena de conexión a SQL Server. La usan la Api y el EnviadorCorreos |
-| `DESPACHO_URL_ACTIVACION` | Dirección base del enlace de activación (la del endpoint `GET /api/cuentas/activar`) |
+| `DESPACHO_URL_ACTIVACION` | Dirección de la página `/activar` del frontend, que lleva el enlace del correo. Por defecto `http://localhost:5173/activar`. Para abrir el enlace desde el teléfono, ponla en `.env` con la dirección que usa el teléfono (la IP de la PC en la red o la del túnel https) |
 | `DESPACHO_ADMIN_CORREO` | Correo de un usuario ya registrado que la Api convierte en Administrador al arrancar |
 | `SMTP_HOST` | Servidor SMTP |
 | `SMTP_PUERTO` | Puerto del servidor SMTP |
@@ -343,13 +343,13 @@ Los datos sobreviven en dos volúmenes con nombre: `datos-sql` (la base de datos
 
 Para detener el proyecto: `Ctrl + C` en la terminal donde corre, o `docker compose down` desde otra terminal. `docker compose down` borra los contenedores pero conserva los volúmenes: al volver a levantar, los usuarios y los documentos siguen ahí. (`docker compose down -v` sí borra los datos.)
 
-**Correos:** con los valores de ejemplo del `.env`, los correos quedan en la cola pero no salen. Para que lleguen, pon en `.env` una cuenta de Gmail con su contraseña de aplicación (`SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`). Sin correo real, el token de activación se puede leer de la base:
+**Correos:** con los valores de ejemplo del `.env`, los correos quedan en la cola pero no salen. Para que lleguen, pon en `.env` una cuenta de Gmail con su contraseña de aplicación (`SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`). Sin correo real, el enlace de activación se puede leer del correo que quedó en la cola (la tabla `TokensActivacion` guarda solo la huella del token, que no sirve para activar):
 
 ```
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ejemplo_Clave123!" -C -d DespachoEntregas -h -1 -W -Q "SELECT TOP 1 t.Token FROM TokensActivacion t JOIN Usuarios u ON u.Id = t.UsuarioId WHERE u.Correo = 'CORREO' ORDER BY t.Id DESC"
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ejemplo_Clave123!" -C -d DespachoEntregas -h -1 -W -Q "SELECT TOP 1 Cuerpo FROM CorreosEnCola WHERE Destinatario = 'CORREO' ORDER BY Id DESC"
 ```
 
-y la cuenta se activa abriendo `http://localhost:8080/api/cuentas/activar?token=TOKEN`.
+y la cuenta se activa abriendo en el navegador el enlace `http://localhost:5173/activar?token=...` que aparece en ese texto.
 
 **Administrador inicial:** registra y activa la cuenta cuyo correo está en `DESPACHO_ADMIN_CORREO` del `.env`, y luego ejecuta `docker compose restart api`. Al arrancar, la Api convierte esa cuenta en Administrador.
 
