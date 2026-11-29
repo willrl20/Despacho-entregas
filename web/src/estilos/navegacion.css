@@ -1,0 +1,104 @@
+.navegacion {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+.navegacion__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  padding: max(var(--espacio-16), env(safe-area-inset-top)) var(--espacio-16) var(--espacio-16);
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.navegacion__panel .boton {
+  width: 100%;
+}
+
+.navegacion__destino {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+  font-weight: 500;
+}
+
+.navegacion__destino:focus {
+  outline: none;
+}
+
+.navegacion__giro {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-16);
+}
+
+.navegacion__icono {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+}
+
+.navegacion__distancia {
+  margin: 0;
+  font-family: var(--letra-numeros);
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.navegacion__instruccion {
+  margin: var(--espacio-4) 0 0;
+  font-size: var(--texto-18, 1.125rem);
+  line-height: 1.35;
+}
+
+.navegacion__mapa {
+  position: relative;
+  min-height: 0;
+}
+
+.navegacion__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+  padding: var(--espacio-12) var(--espacio-16) max(var(--espacio-12), env(safe-area-inset-bottom));
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+}
+
+.navegacion__tiempo {
+  margin: 0;
+  font-family: var(--letra-numeros);
+  font-size: var(--texto-20);
+  font-weight: 600;
+}
+
+.navegacion__botones {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-8);
+}
+
+.navegacion__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.navegacion__botones > * {
+  white-space: nowrap;
+}

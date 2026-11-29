@@ -97,3 +97,20 @@
   color: var(--color-fondo);
   box-shadow: 0 0 0 4px rgb(255 159 28 / 0.45);
 }
+
+.mapa__trazado {
+  stroke: var(--color-principal);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mapa--completo {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.mapa--completo .mapa__lienzo {
+  height: 100%;
+}

@@ -23,6 +23,9 @@ interface PropiedadesMapaPuntos {
   mostrarRuta?: boolean
   repartidor?: Punto | null
   textoRepartidor?: string
+  trazado?: Punto[]
+  seguir?: boolean
+  pantallaCompleta?: boolean
 }
 
 const SANTO_DOMINGO: [number, number] = [18.4861, -69.9312]
@@ -78,6 +81,16 @@ function Enfocar({ foco }: { foco: FocoMapa | null }) {
   return null
 }
 
+function SeguirRepartidor({ punto }: { punto: Punto }) {
+  const mapa = useMap()
+
+  useEffect(() => {
+    mapa.setView([punto.lat, punto.lng], Math.max(mapa.getZoom(), 17), { animate: !reducirMovimiento() })
+  }, [punto.lat, punto.lng, mapa])
+
+  return null
+}
+
 function AjustarRuta({ origen, destino }: { origen: Punto; destino: Punto }) {
   const mapa = useMap()
 
@@ -103,7 +116,11 @@ export function MapaPuntos({
   mostrarRuta = true,
   repartidor = null,
   textoRepartidor = 'Repartidor',
+  trazado,
+  seguir = false,
+  pantallaCompleta = false,
 }: PropiedadesMapaPuntos) {
+  const conTrazado = trazado !== undefined && trazado.length > 1
   const inicial = origen ?? destino
   const ajuste =
     origen && destino
@@ -122,19 +139,26 @@ export function MapaPuntos({
   }
 
   return (
-    <div className="mapa">
-      <MapContainer {...ajuste} scrollWheelZoom={false} className="mapa__lienzo">
+    <div className={pantallaCompleta ? 'mapa mapa--completo' : 'mapa'}>
+      <MapContainer {...ajuste} scrollWheelZoom={pantallaCompleta} className="mapa__lienzo">
         <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={ATRIBUCION} maxZoom={19} />
         {!soloLectura && alTocar && <CapturaToques alTocar={alTocar} />}
         <Enfocar foco={foco} />
-        {mostrarRuta && origen && destino && <AjustarRuta origen={origen} destino={destino} />}
-        {mostrarRuta && origen && destino && (
+        {seguir && repartidor && <SeguirRepartidor punto={repartidor} />}
+        {!seguir && mostrarRuta && origen && destino && <AjustarRuta origen={origen} destino={destino} />}
+        {conTrazado && (
+          <Polyline
+            positions={trazado.map((p) => [p.lat, p.lng] as [number, number])}
+            className="mapa__trazado"
+          />
+        )}
+        {!conTrazado && mostrarRuta && origen && destino && (
           <Polyline
             positions={[
               [origen.lat, origen.lng],
               [destino.lat, destino.lng],
             ]}
-            pathOptions={{ className: 'mapa__ruta' }}
+            className="mapa__ruta"
           />
         )}
         {origen && (

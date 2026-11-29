@@ -4,6 +4,7 @@ using Despacho.Core.Sesiones;
 using Despacho.Core.Usuarios;
 using Despacho.Negocio.Direcciones;
 using Despacho.Negocio.Envios;
+using Despacho.Negocio.Navegacion;
 
 namespace Despacho.Api.Endpoints;
 
@@ -84,6 +85,17 @@ public static class RepartidorEndpoints
             var resultado = await servicio.ActualizarUbicacionAsync(usuario.Id, id, solicitud?.Latitud, solicitud?.Longitud);
             if (resultado.Exito)
                 return Results.Ok(new { mensaje = "Ubicación actualizada." });
+            return Results.BadRequest(new { error = resultado.Error });
+        }).RequiereRol(Rol.Estandar);
+
+        grupo.MapGet("/envios/{id:int}/navegacion", async (int id, double? latitud, double? longitud, HttpContext http, IServicioNavegacion servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.CalcularAsync(usuario.Id, id, latitud, longitud);
+            if (resultado.Exito)
+                return Results.Ok(resultado.Valor);
+            if (resultado.Error == PlanificadorOpenRouteService.MensajeNoConfigurado || resultado.Error == PlanificadorOpenRouteService.MensajeNoDisponible)
+                return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status503ServiceUnavailable);
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 

@@ -152,3 +152,27 @@ export interface SeguimientoEnvio {
   distanciaRestanteKm: number | null
   minutosRestantes: number | null
 }
+
+export interface PasoNavegacion {
+  instruccion: string
+  tipo: number
+  distanciaMetros: number
+  duracionSegundos: number
+  latitud: number
+  longitud: number
+}
+
+export interface RutaNavegacion {
+  distanciaMetros: number
+  duracionSegundos: number
+  trazado: PuntoSeguimiento[]
+  pasos: PasoNavegacion[]
+}
+
+export interface NavegacionEnvio {
+  id: number
+  estado: EstadoEnvio
+  destino: 'Recogida' | 'Entrega'
+  puntoDestino: PuntoSeguimiento
+  ruta: RutaNavegacion
+}

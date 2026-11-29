@@ -15,6 +15,7 @@ using Despacho.Core.Usuarios;
 using Despacho.Negocio.Datos;
 using Despacho.Negocio.Direcciones;
 using Despacho.Negocio.Envios;
+using Despacho.Negocio.Navegacion;
 using Despacho.Negocio.Reportes;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +37,8 @@ builder.Services.AddSingleton(new OpcionesActivacion { UrlBase = urlActivacion }
 builder.Services.AddSingleton<IAlmacenArchivos>(new AlmacenArchivosLocal(rutaDocumentos));
 builder.Services.AddSingleton(new OpcionesOpenCage { ClaveApi = builder.Configuration["OPENCAGE_API_KEY"] });
 builder.Services.AddHttpClient<IGeocodificador, GeocodificadorOpenCage>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton(new OpcionesOpenRouteService { ClaveApi = builder.Configuration["OPENROUTESERVICE_API_KEY"] });
+builder.Services.AddHttpClient<IPlanificadorRutas, PlanificadorOpenRouteService>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IColaCorreos, ColaCorreos>();
 builder.Services.AddScoped<IServicioCorreos, ServicioCorreos>();
 builder.Services.AddScoped<IServicioRegistro, ServicioRegistro>();
@@ -46,6 +49,7 @@ builder.Services.AddScoped<IServicioNotificaciones, ServicioNotificaciones>();
 builder.Services.AddScoped<IServicioPermisos, ServicioPermisos>();
 builder.Services.AddScoped<IServicioEnvios, ServicioEnvios>();
 builder.Services.AddScoped<IServicioSeguimiento, ServicioSeguimiento>();
+builder.Services.AddScoped<IServicioNavegacion, ServicioNavegacion>();
 builder.Services.AddScoped<IServicioReporteSolicitudes, ServicioReporteSolicitudes>();
 builder.Services.AddScoped<IServicioReporteRepartidores, ServicioReporteRepartidores>();
 builder.Services.AddScoped<IServicioAuditoria, ServicioAuditoria>();

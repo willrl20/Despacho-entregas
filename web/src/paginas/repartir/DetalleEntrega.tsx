@@ -14,8 +14,10 @@ import { mismosDatos } from '../../utilidades/comparar'
 import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearMinutos, numeroGuia } from '../../utilidades/formato'
 import { AvisoUbicacion } from './AvisoUbicacion'
+import { NavegacionEnApp } from './NavegacionEnApp'
 import { useCompartirUbicacion } from './useCompartirUbicacion'
 import { useDireccionesEntrega } from './useDireccionesEntrega'
+import { hablar } from './useNavegacion'
 
 type Accion = 'recoger' | 'entregar'
 
@@ -65,6 +67,7 @@ export function DetalleEntrega() {
   const [recarga, setRecarga] = useState(0)
   const [pendiente, setPendiente] = useState<Accion | null>(null)
   const [procesando, setProcesando] = useState(false)
+  const [navegando, setNavegando] = useState(false)
   const mapaRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -152,6 +155,14 @@ export function DetalleEntrega() {
     }
   }
 
+  function empezarNavegacion() {
+    // En el teléfono, la voz solo se permite si la primera frase sale de un toque del usuario.
+    hablar(envio?.estado === 'Asignado' ? 'Vamos a la recogida' : 'Vamos a la entrega')
+    setNavegando(true)
+  }
+
+  const salirDeNavegacion = useCallback(() => setNavegando(false), [])
+
   function irAlMapa() {
     const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     mapaRef.current?.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' })
@@ -221,6 +232,9 @@ export function DetalleEntrega() {
             <>
               <section className="detalle__mapa" aria-labelledby="titulo-mapa-entrega">
                 <h2 id="titulo-mapa-entrega">Ruta</h2>
+                <Boton variante="principal" onClick={empezarNavegacion}>
+                  Navegar en DashGo
+                </Boton>
                 <div ref={mapaRef}>
                   <MapaPuntos
                     soloLectura
@@ -320,6 +334,19 @@ export function DetalleEntrega() {
             </>
           )}
         </div>
+      )}
+
+      {navegando && activa && envio && ruta && accion && (
+        <NavegacionEnApp
+          idEnvio={idEnvio}
+          estado={envio.estado}
+          ubicacion={ubicacionPropia}
+          recogida={{ lat: ruta.origenLatitud, lng: ruta.origenLongitud }}
+          entrega={{ lat: ruta.destinoLatitud, lng: ruta.destinoLongitud }}
+          textoAccion={ACCIONES[accion].boton}
+          alAccion={() => abrirDialogo(accion)}
+          alSalir={salirDeNavegacion}
+        />
       )}
 
       <DialogoCodigo

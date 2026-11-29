@@ -386,6 +386,16 @@ curl -X POST http://localhost:8080/api/documentos -H "Authorization: Bearer TOKE
 
 **Sin clave o con la API caída:** la operación responde `503` con un mensaje claro ("El servicio de direcciones no está configurado." o "El servicio de direcciones no está disponible. Intenta más tarde.") y el resto del proyecto sigue funcionando. Con la clave de ejemplo del `.env.example`, la respuesta es la segunda.
 
+### Navegación del repartidor
+
+**API:** OpenRouteService Directions: calcula la ruta por calle y las indicaciones de cada giro en español.
+
+**Operación que la usa:** `GET /api/repartidor/envios/{id}/navegacion?latitud=18.48&longitud=-69.91`. Solo el repartidor asignado, con el envío `Asignado` o `EnRuta`. La latitud y longitud son la posición actual del repartidor. Mientras el envío está `Asignado`, la ruta lleva a la recogida; cuando está `EnRuta`, a la entrega. La respuesta trae el trazado de la ruta y los pasos (`instruccion`, `distanciaMetros`, `latitud`, `longitud`), que la página del repartidor lee en voz alta.
+
+**Variable:** `OPENROUTESERVICE_API_KEY`, en el archivo `.env`. Igual que la de OpenCage, la clave solo la usa el backend y no está en el código ni en ningún commit. La clave gratuita se obtiene en https://openrouteservice.org.
+
+**Sin clave o con la API caída:** responde `503` ("La navegación no está configurada." o "No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
+
 ## Notificaciones
 
 Cada notificación llega por dos canales: dentro del sistema y por correo. El correo se encola y lo envía el servicio `enviador` (ver más abajo). Todas las operaciones usan `Authorization: Bearer <token>`.
