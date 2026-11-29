@@ -342,4 +342,42 @@ public class ServicioNotificacionesTests
         Assert.False(resultado.Exito);
         Assert.Equal(ServicioNotificaciones.MensajeNoExiste, resultado.Error);
     }
+
+    // C-11 RF-NOT-07
+    [Fact]
+    public async Task CorreoActivoAsync_SinPreferenciaGuardada_EstaEncendido()
+    {
+        // Arrange
+        using var db = CrearBase();
+        AgregarUsuario(db, 4, "repartidor@test.com");
+        await db.SaveChangesAsync();
+        var servicio = CrearNotificaciones(db, new RelojFijo());
+
+        // Act
+        var activo = await servicio.CorreoActivoAsync(4);
+
+        // Assert
+        Assert.True(activo);
+    }
+
+    // C-11 RF-NOT-07
+    [Fact]
+    public async Task CorreoActivoAsync_DespuesDeApagarlo_DevuelveApagadoYAlEncenderloEncendido()
+    {
+        // Arrange
+        using var db = CrearBase();
+        AgregarUsuario(db, 4, "repartidor@test.com");
+        await db.SaveChangesAsync();
+        var servicio = CrearNotificaciones(db, new RelojFijo());
+
+        // Act
+        await servicio.CambiarPreferenciaCorreoAsync(4, false);
+        var apagado = await servicio.CorreoActivoAsync(4);
+        await servicio.CambiarPreferenciaCorreoAsync(4, true);
+        var encendido = await servicio.CorreoActivoAsync(4);
+
+        // Assert
+        Assert.False(apagado);
+        Assert.True(encendido);
+    }
 }

@@ -27,6 +27,12 @@ public static class NotificacionesEndpoints
             return Results.NotFound(new { error = resultado.Error });
         }).RequiereSesion();
 
+        grupo.MapGet("/preferencias", async (HttpContext http, IServicioNotificaciones servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            return Results.Ok(new { correo = await servicio.CorreoActivoAsync(usuario.Id) });
+        }).RequiereSesion();
+
         grupo.MapPut("/preferencias", async (SolicitudPreferencias? solicitud, HttpContext http, IServicioNotificaciones servicio) =>
         {
             if (solicitud?.Correo is null)

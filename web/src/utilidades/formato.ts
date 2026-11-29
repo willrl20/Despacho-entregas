@@ -44,3 +44,22 @@ export function formatearFecha(fechaIso: string): string {
 export function formatearMinutos(minutos: number): string {
   return `unos ${minutos} min`
 }
+
+export function formatearFechaHora(fechaIso: string): string {
+  const fecha = new Date(fechaIso.endsWith('Z') || /[+-]\d\d:\d\d$/.test(fechaIso) ? fechaIso : `${fechaIso}Z`)
+  if (Number.isNaN(fecha.getTime())) return ''
+  return new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium', timeStyle: 'short' }).format(fecha)
+}
+
+export function formatearTamanoArchivo(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${new Intl.NumberFormat('es-DO', { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))} MB`
+}
+
+// Fecha de hoy en formato AAAA-MM-DD, con la hora local (para los campos de fecha).
+export function fechaParaCampo(fecha: Date): string {
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+  return `${fecha.getFullYear()}-${mes}-${dia}`
+}

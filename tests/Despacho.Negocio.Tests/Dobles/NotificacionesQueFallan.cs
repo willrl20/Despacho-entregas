@@ -19,4 +19,7 @@ public sealed class NotificacionesQueFallan : IServicioNotificaciones
 
     public Task<Resultado> CambiarPreferenciaCorreoAsync(int usuarioId, bool correoActivo) =>
         throw new InvalidOperationException("La base no responde.");
+
+    public Task<bool> CorreoActivoAsync(int usuarioId) =>
+        throw new InvalidOperationException("La base no responde.");
 }

@@ -6,11 +6,14 @@ import { usePermisoRepartidor } from '../contexto/usePermisoRepartidor'
 import { Boton } from './Boton'
 import type { ContextoInterno } from './contextoInterno'
 import { Logo } from './Logo'
+import { useAvisosSinLeer } from './useAvisosSinLeer'
 
 interface OpcionMenu {
   ruta: string
   texto: string
+  corto: string
   activa: boolean
+  contador?: number
 }
 
 export function MarcoInterno() {
@@ -18,6 +21,7 @@ export function MarcoInterno() {
   const { pathname } = useLocation()
   const permisos = usePermisoRepartidor(usuario?.id ?? null)
   const [cerrando, setCerrando] = useState(false)
+  const sinLeer = useAvisosSinLeer(usuario !== null)
 
   if (!usuario) return null
 
@@ -27,13 +31,26 @@ export function MarcoInterno() {
   }
 
   const opciones: OpcionMenu[] = [
-    { ruta: '/', texto: 'Mis envíos', activa: pathname === '/' || pathname.startsWith('/envios') },
+    { ruta: '/', texto: 'Mis envíos', corto: 'Envíos', activa: pathname === '/' || pathname.startsWith('/envios') },
   ]
   if (permisos.puedeRepartir) {
-    opciones.push({ ruta: '/repartir', texto: 'Repartir', activa: pathname.startsWith('/repartir') })
+    opciones.push({ ruta: '/repartir', texto: 'Repartir', corto: 'Repartir', activa: pathname.startsWith('/repartir') })
   }
+  opciones.push({
+    ruta: '/notificaciones',
+    texto: 'Notificaciones',
+    corto: 'Avisos',
+    activa: pathname.startsWith('/notificaciones'),
+    contador: sinLeer,
+  })
+  opciones.push({
+    ruta: '/cuenta',
+    texto: 'Mi cuenta',
+    corto: 'Cuenta',
+    activa: pathname.startsWith('/cuenta') || pathname.startsWith('/ser-repartidor'),
+  })
   if (usuario.rol === 'Administrador') {
-    opciones.push({ ruta: '/administracion', texto: 'Administración', activa: pathname.startsWith('/administracion') })
+    opciones.push({ ruta: '/administracion', texto: 'Administración', corto: 'Admin', activa: pathname.startsWith('/administracion') })
   }
 
   const contexto: ContextoInterno = permisos
@@ -53,7 +70,16 @@ export function MarcoInterno() {
           {opciones.map((opcion) => (
             <li key={opcion.ruta}>
               <Link to={opcion.ruta} aria-current={opcion.activa ? 'page' : undefined}>
-                {opcion.texto}
+                <span className="menu__largo">{opcion.texto}</span>
+                <span className="menu__corto" aria-hidden="true">
+                  {opcion.corto}
+                </span>
+                {opcion.contador ? (
+                  <span className="menu__contador">
+                    {opcion.contador > 9 ? '9+' : opcion.contador}
+                    <span className="solo-lector"> sin leer</span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

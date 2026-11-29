@@ -14,3 +14,10 @@ export function restablecerContrasena(correo: string, codigo: string, contrasena
     cuerpo: { correo, codigo, contrasenaNueva },
   })
 }
+
+export function cambiarContrasena(contrasenaActual: string, contrasenaNueva: string): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>('/api/contrasenas/cambiar', {
+    metodo: 'POST',
+    cuerpo: { contrasenaActual, contrasenaNueva },
+  })
+}

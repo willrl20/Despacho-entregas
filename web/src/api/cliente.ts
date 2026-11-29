@@ -63,7 +63,9 @@ export async function llamarApi<T>(ruta: string, opciones: OpcionesLlamada = {})
   const token = obtenerToken()
   const encabezados: Record<string, string> = { Accept: 'application/json' }
 
-  if (opciones.cuerpo !== undefined) encabezados['Content-Type'] = 'application/json'
+  const esArchivo = opciones.cuerpo instanceof FormData
+  // Con FormData, el navegador pone el Content-Type con su separador; no hay que escribirlo.
+  if (opciones.cuerpo !== undefined && !esArchivo) encabezados['Content-Type'] = 'application/json'
   if (token) encabezados.Authorization = `Bearer ${token}`
 
   let respuesta: Response
@@ -71,7 +73,7 @@ export async function llamarApi<T>(ruta: string, opciones: OpcionesLlamada = {})
     respuesta = await fetch(ruta, {
       method: opciones.metodo ?? 'GET',
       headers: encabezados,
-      body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
+      body: esArchivo ? (opciones.cuerpo as FormData) : opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
     })
   } catch {
     throw new ErrorApi(MENSAJE_RED, 0)
@@ -89,4 +91,45 @@ export async function llamarApi<T>(ruta: string, opciones: OpcionesLlamada = {})
   }
 
   return datos as T
+}
+
+export interface ArchivoDescargado {
+  contenido: Blob
+  nombre: string
+}
+
+function nombreDeDescarga(respuesta: Response, porDefecto: string): string {
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposicion)
+  if (utf8) {
+    try {
+      return decodeURIComponent(utf8[1])
+    } catch {
+      // Si el nombre viene mal codificado, se usa el simple.
+    }
+  }
+  const simple = /filename="?([^";]+)"?/i.exec(disposicion)
+  return simple ? simple[1] : porDefecto
+}
+
+// Los archivos piden la sesión, así que no se pueden abrir con un enlace normal: se descargan con el token.
+export async function descargarArchivo(ruta: string, nombrePorDefecto: string): Promise<ArchivoDescargado> {
+  const token = obtenerToken()
+  let respuesta: Response
+  try {
+    respuesta = await fetch(ruta, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  } catch {
+    throw new ErrorApi(MENSAJE_RED, 0)
+  }
+
+  if (!respuesta.ok) {
+    const datos = await leerJson(respuesta)
+    if (respuesta.status === 401 && token) {
+      borrarToken()
+      manejadorSesionInvalida?.()
+    }
+    throw new ErrorApi(extraerError(datos) ?? MENSAJE_GENERICO, respuesta.status)
+  }
+
+  return { contenido: await respuesta.blob(), nombre: nombreDeDescarga(respuesta, nombrePorDefecto) }
 }

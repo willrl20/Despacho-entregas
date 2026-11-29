@@ -176,3 +176,78 @@ export interface NavegacionEnvio {
   puntoDestino: PuntoSeguimiento
   ruta: RutaNavegacion
 }
+
+export interface Notificacion {
+  id: number
+  titulo: string
+  mensaje: string
+  leida: boolean
+  creadaEnUtc: string
+}
+
+export type EstadoSolicitud = 'Pendiente' | 'Aprobada' | 'Aplicada' | 'Rechazada'
+
+export interface SolicitudPermiso {
+  id: number
+  solicitanteId: number
+  permisoSolicitado: 'Repartidor' | 'Administrador'
+  estado: EstadoSolicitud
+  aprobadorId: number | null
+  creadaEnUtc: string
+  resueltaEnUtc: string | null
+  motivoRechazo: string | null
+}
+
+export interface Documento {
+  id: number
+  nombre: string
+  tipoContenido: string
+  tamanoBytes: number
+  subidoEnUtc: string
+  propietarioId: number
+}
+
+export interface UsuarioListado {
+  id: number
+  correo: string
+  rol: RolUsuario
+  activada: boolean
+  desactivado: boolean
+}
+
+export type EstadoCorreo = 'Pendiente' | 'Enviado' | 'Fallido'
+
+export interface CorreoEnCola {
+  id: number
+  destinatario: string
+  asunto: string
+  estado: EstadoCorreo
+  intentos: number
+  creadoEnUtc: string
+  ultimoIntentoEnUtc: string | null
+  enviadoEnUtc: string | null
+  ultimoError: string | null
+}
+
+export interface FilaReporteSolicitudes {
+  estado: EstadoSolicitud
+  cantidad: number
+}
+
+export interface FilaReporteRepartidores {
+  repartidorId: number
+  enviosEntregados: number
+  totalKm: number
+  totalGenerado: number
+}
+
+export interface RegistroAuditoria {
+  id: number
+  usuarioId: number
+  accion: string
+  entidad: 'SolicitudPermiso' | 'Documento' | 'Usuario'
+  entidadId: number
+  fechaUtc: string
+  valorAnterior: string
+  valorNuevo: string
+}
