@@ -79,6 +79,12 @@
   overflow-wrap: anywhere;
 }
 
+.punto__enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-8);
+}
+
 .enlace-telefono {
   display: inline-flex;
   align-items: center;

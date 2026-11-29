@@ -44,6 +44,10 @@ function enlaceComoLlegar(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
 }
 
+function enlaceWaze(lat: number, lng: number): string {
+  return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`
+}
+
 function enlaceTelefono(telefono: string): string {
   return `tel:${telefono.replace(/[^0-9+]/g, '')}`
 }
@@ -235,15 +239,26 @@ export function DetalleEntrega() {
                   </h3>
                   <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionOrigen)}</div>
                   {ruta.origenReferencia && <p className="punto__referencia">Referencia: {ruta.origenReferencia}</p>}
-                  <a
-                    className="boton boton--secundario"
-                    href={enlaceComoLlegar(ruta.origenLatitud, ruta.origenLongitud)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Cómo llegar a la recogida
-                    <span className="solo-lector"> (se abre en una pestaña nueva)</span>
-                  </a>
+                  <div className="punto__enlaces">
+                    <a
+                      className="boton boton--secundario"
+                      href={enlaceComoLlegar(ruta.origenLatitud, ruta.origenLongitud)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Cómo llegar a la recogida
+                      <span className="solo-lector"> (se abre en una pestaña nueva)</span>
+                    </a>
+                    <a
+                      className="boton boton--secundario"
+                      href={enlaceWaze(ruta.origenLatitud, ruta.origenLongitud)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Abrir en Waze
+                      <span className="solo-lector"> para la recogida (se abre en una pestaña nueva)</span>
+                    </a>
+                  </div>
                 </section>
 
                 <section className="punto" aria-label="Entrega">
@@ -255,15 +270,26 @@ export function DetalleEntrega() {
                   </h3>
                   <div className="punto__direccion">{direccionDe(direcciones.direcciones?.direccionDestino)}</div>
                   {ruta.destinoReferencia && <p className="punto__referencia">Referencia: {ruta.destinoReferencia}</p>}
-                  <a
-                    className="boton boton--secundario"
-                    href={enlaceComoLlegar(ruta.destinoLatitud, ruta.destinoLongitud)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Cómo llegar a la entrega
-                    <span className="solo-lector"> (se abre en una pestaña nueva)</span>
-                  </a>
+                  <div className="punto__enlaces">
+                    <a
+                      className="boton boton--secundario"
+                      href={enlaceComoLlegar(ruta.destinoLatitud, ruta.destinoLongitud)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Cómo llegar a la entrega
+                      <span className="solo-lector"> (se abre en una pestaña nueva)</span>
+                    </a>
+                    <a
+                      className="boton boton--secundario"
+                      href={enlaceWaze(ruta.destinoLatitud, ruta.destinoLongitud)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Abrir en Waze
+                      <span className="solo-lector"> para la entrega (se abre en una pestaña nueva)</span>
+                    </a>
+                  </div>
                 </section>
               </div>
 

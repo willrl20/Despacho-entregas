@@ -7,6 +7,8 @@ export interface FormularioEnvio {
   destino: Punto | null
   origenReferencia: string
   destinoReferencia: string
+  recogidaConfirmada: boolean
+  entregaConfirmada: boolean
   descripcion: string
   tamano: TamanoPaquete | null
   contactoNombre: string
@@ -19,14 +21,21 @@ export const FORMULARIO_INICIAL: FormularioEnvio = {
   destino: null,
   origenReferencia: '',
   destinoReferencia: '',
+  recogidaConfirmada: false,
+  entregaConfirmada: false,
   descripcion: '',
   tamano: null,
   contactoNombre: '',
   contactoTelefono: '',
 }
 
-const DISTANCIA_MINIMA_KM = 0.05
+export const DISTANCIA_MINIMA_KM = 0.05
 const PATRON_TELEFONO = /^[0-9+()\-\s]{7,20}$/
+
+export function puntosListos(f: FormularioEnvio): boolean {
+  if (!f.recogidaConfirmada || !f.entregaConfirmada || !f.origen || !f.destino) return false
+  return distanciaKm(f.origen, f.destino) >= DISTANCIA_MINIMA_KM
+}
 
 export function validarPaso(paso: number, f: FormularioEnvio): string | null {
   if (paso === 1) {
@@ -34,11 +43,12 @@ export function validarPaso(paso: number, f: FormularioEnvio): string | null {
   }
 
   if (paso === 2) {
-    if (!f.origen && !f.destino) return 'Toca el mapa para marcar la recogida y la entrega.'
     if (!f.origen) return 'Marca en el mapa el punto de recogida.'
+    if (!f.recogidaConfirmada) return 'Confirma el punto de recogida.'
     if (!f.destino) return 'Marca en el mapa el punto de entrega.'
+    if (!f.entregaConfirmada) return 'Confirma el punto de entrega.'
     if (distanciaKm(f.origen, f.destino) < DISTANCIA_MINIMA_KM) {
-      return 'La recogida y la entrega están muy cerca. Sepáralas al menos 50 metros.'
+      return 'La recogida y la entrega están en el mismo lugar. Revisa los puntos.'
     }
     return null
   }

@@ -4,22 +4,19 @@ import { buscarDirecciones } from '../api/direcciones'
 import type { LugarEncontrado } from '../api/tipos'
 import { Boton } from './Boton'
 import { Campo } from './Campo'
-import type { CualPunto } from './MapaPuntos'
 import { Mensaje } from './Mensaje'
 
 interface PropiedadesBuscadorDireccion {
-  objetivo: CualPunto
-  alCambiarObjetivo: (objetivo: CualPunto) => void
   alElegir: (lugar: LugarEncontrado) => void
 }
 
 const LARGO_MINIMO = 3
 const MENSAJE_MUY_CORTO = 'Escribe al menos 3 caracteres para buscar una dirección.'
 const MENSAJE_SIN_RESULTADOS = 'No encontramos esa dirección. Busca la calle o el sector, o toca el mapa.'
-const AYUDA_BUSQUEDA = 'Busca la calle o el sector y después toca el mapa en el lugar exacto.'
+const AYUDA_BUSQUEDA = 'Busca la calle o el sector y elige un resultado para mover el punto.'
 const ID_AYUDA_BUSQUEDA = 'ayuda-busqueda-direccion'
 
-export function BuscadorDireccion({ objetivo, alCambiarObjetivo, alElegir }: PropiedadesBuscadorDireccion) {
+export function BuscadorDireccion({ alElegir }: PropiedadesBuscadorDireccion) {
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<LugarEncontrado[] | null>(null)
   const [buscando, setBuscando] = useState(false)
@@ -58,30 +55,6 @@ export function BuscadorDireccion({ objetivo, alCambiarObjetivo, alElegir }: Pro
 
   return (
     <div className="buscador">
-      <fieldset className="buscador__objetivo">
-        <legend>Buscar dirección para</legend>
-        <label className="opcion opcion--compacta">
-          <input
-            type="radio"
-            name="objetivoBusqueda"
-            value="origen"
-            checked={objetivo === 'origen'}
-            onChange={() => alCambiarObjetivo('origen')}
-          />
-          <span>Recogida</span>
-        </label>
-        <label className="opcion opcion--compacta">
-          <input
-            type="radio"
-            name="objetivoBusqueda"
-            value="destino"
-            checked={objetivo === 'destino'}
-            onChange={() => alCambiarObjetivo('destino')}
-          />
-          <span>Entrega</span>
-        </label>
-      </fieldset>
-
       <div className="buscador__fila">
         <div className="buscador__campo">
           <Campo

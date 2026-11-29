@@ -8,7 +8,13 @@ import { IndicadorPasos } from '../componentes/IndicadorPasos'
 import { LanzamientoCaja } from '../componentes/LanzamientoCaja'
 import { Mensaje } from '../componentes/Mensaje'
 import '../estilos/crear-envio.css'
-import { aDatosEnvio, FORMULARIO_INICIAL, validarPaso, type FormularioEnvio } from './crearEnvio/formulario'
+import {
+  aDatosEnvio,
+  FORMULARIO_INICIAL,
+  puntosListos,
+  validarPaso,
+  type FormularioEnvio,
+} from './crearEnvio/formulario'
 import { PasoConfirmar } from './crearEnvio/PasoConfirmar'
 import { PasoModalidad } from './crearEnvio/PasoModalidad'
 import { PasoPaquete } from './crearEnvio/PasoPaquete'
@@ -101,6 +107,7 @@ export function CrearEnvio() {
   }
 
   const calculando = paso === ULTIMO_PASO && cotizacion === null && errorApi === null
+  const listoPuntos = puntosListos(formulario)
 
   return (
     <>
@@ -137,7 +144,11 @@ export function CrearEnvio() {
             </Boton>
           )}
           {paso < ULTIMO_PASO ? (
-            <Boton type="submit" variante="principal">
+            <Boton
+              type="submit"
+              variante={paso === 2 && !listoPuntos ? 'secundario' : 'principal'}
+              disabled={paso === 2 && !listoPuntos}
+            >
               Siguiente
             </Boton>
           ) : (
