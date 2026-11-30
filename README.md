@@ -1,20 +1,20 @@
 # Despacho de Entregas a Domicilio
 
-Sistema de gestión de entregas para un servicio de reparto que opera
-para varios comercios. Registra pedidos, los asigna a repartidores y
-sigue el estado de cada entrega hasta su cierre.
+**DashGo** es una aplicación web de envíos a domicilio. El cliente pide que recojan o le traigan un paquete, un repartidor aprobado lo acepta, y el cliente lo sigue en el mapa hasta que se lo entregan con un código de confirmación.
 
-Proyecto de **Programación III (TDS-007)** · ITLA · 2026-C-3 · Versión 0.1 · Prototipo en consola
+Proyecto de **Programación III (TDS-007)**, ITLA, 2026-C-3. Autor: Wilmel Rodriguez Lebron (2025-1963).
 
 ---
 
 ## Tecnologías
 
-- **Lenguaje:** C# / .NET 8
-- **Base de datos:** SQL Server
-- **ORM:** Entity Framework Core
+- **Backend:** C# / .NET 8, ASP.NET Core Minimal APIs
+- **Base de datos:** SQL Server 2022 con Entity Framework Core 8
+- **Frontend:** React 19, TypeScript y Vite, en la carpeta `web`
+- **Mapas:** Leaflet con OpenStreetMap
+- **APIs externas:** OpenCage (buscar direcciones) y OpenRouteService (rutas por calle con indicaciones en español)
 - **Pruebas:** xUnit
-- **Contenedores:** Docker (desde la semana 9)
+- **Contenedores:** Docker Compose (base de datos, Api y enviador de correos)
 
 ---
 
@@ -105,14 +105,18 @@ stateDiagram-v2
 
 ### Funcionalidades
 
-1. Cotizar un envío antes de crearlo
-2. Crear un envío, eligiendo si el cliente envía o recibe el paquete
-3. Consultar mis envíos
-4. Cancelar un envío
+1. Cotizar un envío antes de crearlo (precio, distancia y tiempo estimado)
+2. Crear un envío marcando los puntos en el mapa o buscando la dirección, con detalles del lugar (torre, piso, apartamento, dónde se encuentran) y la forma de pago (efectivo o tarjeta al entregar)
+3. Consultar mis envíos, que se actualizan solos
+4. Cancelar un envío antes de que lo recojan
 5. Ver los envíos disponibles (repartidor)
-6. Aceptar un envío (repartidor con permiso aprobado)
+6. Aceptar un envío (repartidor con permiso aprobado). Si dos lo aceptan a la vez, solo uno se lo queda
 7. Ver la ruta y las direcciones de los dos puntos (repartidor asignado)
-8. Marcar el paquete como recogido y confirmar la entrega
+8. Marcar el paquete como recogido y entregado con el código de 4 números que da el cliente
+9. Seguir al repartidor en el mapa en tiempo real, con el tiempo que falta
+10. Navegación por voz dentro de DashGo para el repartidor ("En 200 metros, gire a la derecha...")
+11. Chat entre el cliente y el repartidor dentro de cada envío
+12. Pedir el permiso de repartidor subiendo foto, cédula, licencia, matrícula y los datos del vehículo, y que un Administrador lo revise
 
 ---
 
@@ -127,12 +131,102 @@ stateDiagram-v2
 | Manejador de documentos y contenedor | 9 | Hecho |
 | Notificaciones | 10–11 | Hecho |
 | Reportes | 10–12 | Hecho |
-| Auditoría | 12–14 | Pendiente |
-| Interfaz web | 13 | Pendiente |
+| Auditoría | 12–14 | Hecho |
+| Interfaz web (DashGo) | 13–15 | Hecho |
+| Seguimiento en vivo, navegación por voz, chat y forma de pago | 15 | Hecho |
 
 ---
 
-## Cómo ejecutar (Práctica 1)
+## Cómo ejecutar DashGo
+
+### Requisitos
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) encendido
+- [Node.js](https://nodejs.org/) 20.19 o 22.12 en adelante (para el frontend)
+- .NET SDK 8, solo para correr las pruebas (`dotnet test`)
+
+### 1. Variables de entorno
+
+Copia el archivo de ejemplo y llénalo. El `.env` nunca se sube al repositorio.
+
+```
+Copy-Item .env.example .env
+```
+
+| Variable | Para qué | ¿Obligatoria? |
+|---|---|---|
+| `DB_PASSWORD` | Contraseña del usuario `sa` de SQL Server | Sí (sirve la del ejemplo) |
+| `DESPACHO_ADMIN_CORREO` | Correo que se vuelve Administrador al arrancar la Api | Sí, pon tu correo |
+| `SMTP_HOST`, `SMTP_PUERTO` | Servidor de correo (Gmail: `smtp.gmail.com` y `587`) | Para que lleguen los correos |
+| `SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE` | Cuenta de Gmail y su [contraseña de aplicación](https://myaccount.google.com/apppasswords) | Para que lleguen los correos |
+| `OPENCAGE_API_KEY` | Clave gratis de [OpenCage](https://opencagedata.com/) para buscar direcciones | Para el buscador de direcciones |
+| `OPENROUTESERVICE_API_KEY` | Clave gratis de [OpenRouteService](https://openrouteservice.org/) para la navegación | Para la navegación por voz |
+| `DESPACHO_URL_ACTIVACION` | Dirección de la página `/activar` que va en el correo | No (por defecto `http://localhost:5173/activar`) |
+
+Sin las claves de OpenCage y OpenRouteService la app funciona igual: los puntos se marcan tocando el mapa, y el repartidor usa el enlace a Google Maps en vez de la navegación por voz.
+
+### 2. Levantar el backend
+
+```
+docker compose up --build -d
+```
+
+Crea la base de datos, aplica las migraciones y deja la Api en http://localhost:8080. La primera vez tarda unos minutos.
+
+### 3. Levantar el frontend
+
+```
+cd web
+npm install
+npm run dev
+```
+
+DashGo queda en **http://localhost:5173**. Vite manda las peticiones de `/api` a la Api del paso anterior.
+
+### 4. Correr las pruebas
+
+Desde la raíz del repositorio:
+
+```
+dotnet test
+```
+
+### Cómo probar todos los roles
+
+DashGo tiene tres papeles: **cliente**, **repartidor** y **Administrador**. Para verlos todos hacen falta dos cuentas, porque nadie puede aprobar su propia solicitud. Lo más cómodo es abrir una ventana normal y otra de incógnito.
+
+Con Gmail se pueden tener varias cuentas con un solo correo usando `+`: `tucorreo+admin@gmail.com` y `tucorreo+repartidor@gmail.com` llegan a la misma bandeja.
+
+1. **Administrador.** Pon en `.env` `DESPACHO_ADMIN_CORREO=tucorreo+admin@gmail.com`. Regístrala en DashGo, actívala con el correo y corre `docker compose up -d --force-recreate api`. Este comando vuelve a crear la Api, así lee el `.env` de nuevo y aplica el Administrador. Al volver a entrar le aparece **Administración** en el menú.
+2. **Repartidor.** En la otra ventana registra `tucorreo+repartidor@gmail.com` y actívala con el correo. En **Mi cuenta → Quiero ser repartidor** sube los cuatro documentos (foto de perfil, cédula, licencia y matrícula; los tres últimos pueden ser foto o PDF), guarda el vehículo y toca **Enviar solicitud**.
+3. **Aprobar.** Con el Administrador: **Administración → Solicitudes**, revisa los documentos y toca **Aprobar**. Al repartidor le llega un aviso y aparece **Repartir** en su menú.
+4. **Cliente.** Cualquier cuenta crea un envío desde **Mis envíos → Crear envío**. El Administrador también puede ser cliente.
+5. **Entregar.** El repartidor acepta el envío en **Repartir**, toca **Navegar en DashGo** y marca recogido y entregado con los códigos que el cliente ve en su envío. Mientras tanto, el cliente ve la moto en el mapa y pueden escribirse por el chat.
+
+Si los correos no llegan (por ejemplo, con los valores de ejemplo del `.env`), el enlace de activación se puede leer de la cola, como se explica en la sección [Contenedor](#contenedor).
+
+En la PC, el navegador da una ubicación aproximada, así que la moto puede aparecer lejos. Para simular que el repartidor se mueve: en Chrome, `F12` → ⋮ → **More tools → Sensors** → **Location** → escribir la latitud y la longitud.
+
+### Probar desde el teléfono
+
+El GPS del teléfono solo funciona en páginas `https`. Para abrir DashGo desde un teléfono se usa un túnel gratuito de Cloudflare, con Docker y `npm run dev` corriendo:
+
+```
+winget install --id Cloudflare.cloudflared
+cloudflared tunnel --protocol http2 --url http://localhost:5173
+```
+
+El túnel muestra una dirección `https://...trycloudflare.com`. Esa es la que se abre en el teléfono, de preferencia en Chrome. Para que el enlace del correo de activación también abra en el teléfono, pon en `.env` `DESPACHO_URL_ACTIVACION=https://...trycloudflare.com/activar` y corre `docker compose up -d`.
+
+- La dirección cambia cada vez que se abre el túnel.
+- La PC tiene que quedarse encendida y sin suspender mientras se prueba.
+- El repartidor debe dejar DashGo abierto con la pantalla encendida para que el cliente lo vea moverse. Una página web no puede seguir el GPS en segundo plano.
+
+---
+
+## Cómo ejecutar sin Docker (Práctica 1)
+
+Así se corría el proyecto en la Práctica 1, antes de Docker y del frontend. Se deja como referencia; la forma recomendada es la de la sección anterior.
 
 ### Requisitos
 
@@ -351,7 +445,7 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ejem
 
 y la cuenta se activa abriendo en el navegador el enlace `http://localhost:5173/activar?token=...` que aparece en ese texto.
 
-**Administrador inicial:** registra y activa la cuenta cuyo correo está en `DESPACHO_ADMIN_CORREO` del `.env`, y luego ejecuta `docker compose restart api`. Al arrancar, la Api convierte esa cuenta en Administrador.
+**Administrador inicial:** registra y activa la cuenta cuyo correo está en `DESPACHO_ADMIN_CORREO` del `.env`, y luego ejecuta `docker compose up -d --force-recreate api`. Al arrancar, la Api convierte esa cuenta en Administrador.
 
 ## Manejador de documentos
 
