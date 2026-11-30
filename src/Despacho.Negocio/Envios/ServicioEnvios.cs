@@ -302,12 +302,28 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (!esAdministrador && envio.ClienteId != usuarioId)
             return Resultado.Falla(MensajeNoPuedeCancelar);
 
-        if (!envio.CambiarEstado(EstadoEnvio.Cancelado))
-            return Resultado.Falla(MensajeTransicionInvalida);
+        // El estado es token de concurrencia: si un repartidor lo aceptó o lo recogió mientras tanto,
+        // el guardado choca. Se vuelve a leer el envío y se decide con su estado real.
+        for (var intento = 0; intento < IntentosPorConflicto; intento++)
+        {
+            if (!envio.CambiarEstado(EstadoEnvio.Cancelado))
+                return Resultado.Falla(MensajeTransicionInvalida);
 
-        await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+                return Resultado.Ok();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _db.ChangeTracker.Clear();
+                envio = await _db.Envios.FindAsync(envioId);
+                if (envio == null)
+                    return Resultado.Falla(MensajeNoExiste);
+            }
+        }
 
-        return Resultado.Ok();
+        return Resultado.Falla(MensajeIntenteDeNuevo);
     }
 
     public async Task<Resultado<IReadOnlyList<EnvioDisponible>>> ListarDisponiblesAsync(int repartidorId)
@@ -374,7 +390,18 @@ public sealed class ServicioEnvios : IServicioEnvios
             return Resultado.Falla(MensajeNoDisponible);
 
         envio.RepartidorId = repartidorId;
-        await _db.SaveChangesAsync();
+
+        // Dos repartidores pueden tocar "Aceptar" a la vez. El estado es token de concurrencia: SQL Server solo
+        // guarda si el envío sigue Pendiente, así que el segundo choca y recibe "ya no está disponible".
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            return Resultado.Falla(MensajeNoDisponible);
+        }
 
         await AvisoSeguro.EjecutarAsync(_logger, "EnvioAceptado", envio.ClienteId, () =>
             _notificaciones.NotificarAsync(

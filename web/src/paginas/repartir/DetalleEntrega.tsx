@@ -13,7 +13,7 @@ import { useActualizacionAutomatica } from '../../componentes/useActualizacionAu
 import { mismosDatos } from '../../utilidades/comparar'
 import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearMinutos, numeroGuia } from '../../utilidades/formato'
-import { momentoDeCobro, textoCobro } from '../../utilidades/pago'
+import { textoCobro } from '../../utilidades/pago'
 import { AvisoUbicacion } from './AvisoUbicacion'
 import { NavegacionEnApp } from './NavegacionEnApp'
 import { useCompartirUbicacion } from './useCompartirUbicacion'
@@ -127,11 +127,8 @@ export function DetalleEntrega() {
 
   const accion: Accion | null = envio?.estado === 'Asignado' ? 'recoger' : envio?.estado === 'EnRuta' ? 'entregar' : null
   const textosAccion = ACCIONES[pendiente ?? accion ?? 'recoger']
-  // Se resalta el cobro en el paso donde está el cliente (recogida si envía, entrega si recibe).
-  const cobraAhora =
-    envio !== null &&
-    ((accion === 'recoger' && momentoDeCobro(envio.modalidad) === 'recogida') ||
-      (accion === 'entregar' && momentoDeCobro(envio.modalidad) === 'entrega'))
+  // El cobro se resalta cuando toca entregar, que es cuando se paga.
+  const cobraAhora = accion === 'entregar'
 
   function abrirDialogo(destino: Accion) {
     setErrorCodigo(null)
@@ -225,7 +222,7 @@ export function DetalleEntrega() {
             <AvisoUbicacion ubicacion={ubicacionPropia} />
             {activa && (
               <p className={`cobro cobro--destacado${cobraAhora ? ' cobro--ahora' : ''}`}>
-                {textoCobro(envio.metodoPago, envio.modalidad, envio.costo)}
+                {textoCobro(envio.metodoPago, envio.costo)}
               </p>
             )}
             {accion && (
@@ -355,7 +352,7 @@ export function DetalleEntrega() {
           recogida={{ lat: ruta.origenLatitud, lng: ruta.origenLongitud }}
           entrega={{ lat: ruta.destinoLatitud, lng: ruta.destinoLongitud }}
           textoAccion={ACCIONES[accion].boton}
-          cobro={cobraAhora ? textoCobro(envio.metodoPago, envio.modalidad, envio.costo) : null}
+          cobro={cobraAhora ? textoCobro(envio.metodoPago, envio.costo) : null}
           alAccion={() => abrirDialogo(accion)}
           alSalir={salirDeNavegacion}
         />

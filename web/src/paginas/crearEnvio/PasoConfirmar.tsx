@@ -1,7 +1,6 @@
 import type { Cotizacion, MetodoPago } from '../../api/tipos'
 import { describirDetalleDireccion } from '../../utilidades/direccion'
 import { formatearDistancia, formatearMinutos, formatearPrecio, nombreTamano } from '../../utilidades/formato'
-import { momentoDeCobro } from '../../utilidades/pago'
 import type { FormularioEnvio } from './formulario'
 
 interface PropiedadesPasoConfirmar {
@@ -18,7 +17,6 @@ const OPCIONES_PAGO: { valor: MetodoPago; titulo: string; descripcion: string }[
 ]
 
 export function PasoConfirmar({ formulario, cotizacion, calculando, metodoPago, alElegirPago }: PropiedadesPasoConfirmar) {
-  const cuandoPaga = momentoDeCobro(formulario.modalidad ?? 'Enviar') === 'recogida' ? 'cuando recoja el paquete' : 'cuando te lo entregue'
   const recibe = formulario.modalidad !== 'Recibir'
   const detalleOrigen = describirDetalleDireccion({
     tipoLugar: formulario.origenTipoLugar ?? 'Otro',
@@ -63,7 +61,7 @@ export function PasoConfirmar({ formulario, cotizacion, calculando, metodoPago, 
       {cotizacion && (
         <fieldset className="grupo">
           <legend>¿Cómo vas a pagar?</legend>
-          <p className="tarjeta__apoyo">Pagas {cuandoPaga}.</p>
+          <p className="tarjeta__apoyo">Se paga al repartidor cuando entregue el paquete.</p>
           {OPCIONES_PAGO.map((opcion) => (
             <label key={opcion.valor} className="opcion">
               <input

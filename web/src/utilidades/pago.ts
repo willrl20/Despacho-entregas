@@ -5,20 +5,18 @@ export function nombreMetodoPago(metodo: MetodoPago): string {
   return metodo === 'Tarjeta' ? 'Tarjeta' : 'Efectivo'
 }
 
-// El cliente paga donde está él: si envía, cuando le recogen el paquete; si recibe, cuando se lo entregan.
-export function momentoDeCobro(modalidad: string): 'recogida' | 'entrega' {
-  return modalidad === 'Recibir' ? 'entrega' : 'recogida'
+// El pago se hace siempre al entregar el paquete (pago contra entrega), sea el cliente quien envía o quien recibe.
+export function momentoDeCobro(): 'entrega' {
+  return 'entrega'
 }
 
-export function textoCobro(metodo: MetodoPago, modalidad: string, costo: number): string {
-  const cuando = momentoDeCobro(modalidad) === 'recogida' ? 'al recoger el paquete' : 'al entregar el paquete'
+export function textoCobro(metodo: MetodoPago, costo: number): string {
   const como = metodo === 'Tarjeta' ? 'con tarjeta en el datáfono' : 'en efectivo'
-  return `Cobra ${formatearPrecio(costo)} ${como} ${cuando}.`
+  return `Cobra ${formatearPrecio(costo)} ${como} al entregar el paquete.`
 }
 
-export function textoPagoCliente(metodo: MetodoPago, modalidad: string): string {
-  const cuando = momentoDeCobro(modalidad) === 'recogida' ? 'cuando recoja el paquete' : 'cuando te lo entregue'
+export function textoPagoCliente(metodo: MetodoPago): string {
   return metodo === 'Tarjeta'
-    ? `Pagas con tarjeta en el datáfono del repartidor, ${cuando}.`
-    : `Pagas en efectivo al repartidor, ${cuando}.`
+    ? 'Se paga con tarjeta en el datáfono del repartidor cuando entregue el paquete.'
+    : 'Se paga en efectivo al repartidor cuando entregue el paquete.'
 }

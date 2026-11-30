@@ -131,7 +131,7 @@ export function DetalleEnvio() {
                 {(envio.estado === 'Pendiente' || envio.estado === 'Asignado' || envio.estado === 'EnRuta') && (
                   <>
                     <br />
-                    <span className="tarjeta__apoyo">{textoPagoCliente(envio.metodoPago, envio.modalidad)}</span>
+                    <span className="tarjeta__apoyo">{textoPagoCliente(envio.metodoPago)}</span>
                   </>
                 )}
               </dd>
