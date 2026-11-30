@@ -4,6 +4,7 @@ import { mensajeDeError } from '../../api/cliente'
 import { listarMisEntregas, marcarEntregado, marcarRecogido, verRutaEnvio } from '../../api/repartidor'
 import type { Envio, RutaEnvio } from '../../api/tipos'
 import { Boton } from '../../componentes/Boton'
+import { ChatEnvio } from '../../componentes/ChatEnvio'
 import { DialogoCodigo } from '../../componentes/DialogoCodigo'
 import { GuiaEnvio } from '../../componentes/GuiaEnvio'
 import { LineaEstado } from '../../componentes/LineaEstado'
@@ -233,6 +234,8 @@ export function DetalleEntrega() {
               </div>
             )}
           </section>
+
+          {envio.estado !== 'Cancelado' && <ChatEnvio idEnvio={idEnvio} soy="Repartidor" />}
 
           {!activa && <p className="tarjeta__apoyo">Esta entrega ya terminó, así que no mostramos la ruta.</p>}
 

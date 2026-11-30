@@ -257,3 +257,16 @@ export interface RegistroAuditoria {
   valorAnterior: string
   valorNuevo: string
 }
+
+export interface MensajeChat {
+  id: number
+  esMio: boolean
+  autor: 'Cliente' | 'Repartidor'
+  texto: string
+  enviadoEnUtc: string
+}
+
+export interface ChatEnvio {
+  puedeEscribir: boolean
+  mensajes: MensajeChat[]
+}

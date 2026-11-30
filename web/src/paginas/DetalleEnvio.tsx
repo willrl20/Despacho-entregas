@@ -7,6 +7,7 @@ import { Boton } from '../componentes/Boton'
 import { TarjetaCodigos } from '../componentes/TarjetaCodigos'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
+import { ChatEnvio } from '../componentes/ChatEnvio'
 import { LineaEstado } from '../componentes/LineaEstado'
 import { MapaSeguimiento } from '../componentes/MapaSeguimiento'
 import { Mensaje } from '../componentes/Mensaje'
@@ -143,6 +144,10 @@ export function DetalleEnvio() {
           </section>
 
           {enCurso && <MapaSeguimiento idEnvio={envio.id} estado={envio.estado} />}
+
+          {envio.repartidorId !== null && (enCurso || envio.estado === 'Entregado') && (
+            <ChatEnvio idEnvio={envio.id} soy="Cliente" />
+          )}
 
           <TarjetaCodigos
             modalidad={envio.modalidad}

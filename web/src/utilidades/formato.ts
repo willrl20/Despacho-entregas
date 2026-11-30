@@ -63,3 +63,9 @@ export function fechaParaCampo(fecha: Date): string {
   const dia = String(fecha.getDate()).padStart(2, '0')
   return `${fecha.getFullYear()}-${mes}-${dia}`
 }
+
+export function formatearHora(fechaIso: string): string {
+  const fecha = new Date(fechaIso.endsWith('Z') || /[+-]\d\d:\d\d$/.test(fechaIso) ? fechaIso : `${fechaIso}Z`)
+  if (Number.isNaN(fecha.getTime())) return ''
+  return new Intl.DateTimeFormat('es-DO', { timeStyle: 'short' }).format(fecha)
+}

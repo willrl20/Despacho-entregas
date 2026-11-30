@@ -1,3 +1,4 @@
+using Despacho.Negocio.Chat;
 using Despacho.Negocio.Envios;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,10 +11,23 @@ public class NegocioDbContext : DbContext
     }
 
     public DbSet<Envio> Envios => Set<Envio>();
+    public DbSet<MensajeChat> MensajesChat => Set<MensajeChat>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<MensajeChat>(entity =>
+        {
+            entity.ToTable("MensajesChat");
+
+            entity.Property(m => m.Texto)
+                .IsRequired()
+                .HasMaxLength(ServicioChat.LargoMaximo);
+
+            // El chat siempre se lee por envío y en orden de llegada.
+            entity.HasIndex(m => new { m.EnvioId, m.Id });
+        });
 
         modelBuilder.Entity<Envio>(entity =>
         {

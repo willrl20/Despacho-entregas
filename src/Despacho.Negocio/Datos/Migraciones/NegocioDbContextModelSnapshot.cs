@@ -22,6 +22,35 @@ namespace Despacho.Negocio.Datos.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Despacho.Negocio.Chat.MensajeChat", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AutorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EnviadoEnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EnvioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvioId", "Id");
+
+                    b.ToTable("MensajesChat", (string)null);
+                });
+
             modelBuilder.Entity("Despacho.Negocio.Envios.Envio", b =>
                 {
                     b.Property<int>("Id")
