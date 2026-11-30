@@ -114,6 +114,13 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
         return Resultado.Ok();
     }
 
+    // Sin preferencia guardada, los correos están encendidos (igual que al notificar).
+    public async Task<bool> CorreoActivoAsync(int usuarioId)
+    {
+        var preferencia = await _db.PreferenciasNotificacion.AsNoTracking().FirstOrDefaultAsync(p => p.UsuarioId == usuarioId);
+        return preferencia?.CorreoActivo ?? true;
+    }
+
     private static bool DatosValidos(string? titulo, string? mensaje)
     {
         return !string.IsNullOrWhiteSpace(titulo) && titulo.Length <= LargoMaximoTitulo

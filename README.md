@@ -1,20 +1,20 @@
 # Despacho de Entregas a Domicilio
 
-Sistema de gestión de entregas para un servicio de reparto que opera
-para varios comercios. Registra pedidos, los asigna a repartidores y
-sigue el estado de cada entrega hasta su cierre.
+**DashGo** es una aplicación web de envíos a domicilio. El cliente pide que recojan o le traigan un paquete, un repartidor aprobado lo acepta, y el cliente lo sigue en el mapa hasta que se lo entregan con un código de confirmación.
 
-Proyecto de **Programación III (TDS-007)** · ITLA · 2026-C-3 · Versión 0.1 · Prototipo en consola
+Proyecto de **Programación III (TDS-007)**, ITLA, 2026-C-3. Autor: Wilmel Rodriguez Lebron (2025-1963).
 
 ---
 
 ## Tecnologías
 
-- **Lenguaje:** C# / .NET 8
-- **Base de datos:** SQL Server
-- **ORM:** Entity Framework Core
+- **Backend:** C# / .NET 8, ASP.NET Core Minimal APIs
+- **Base de datos:** SQL Server 2022 con Entity Framework Core 8
+- **Frontend:** React 19, TypeScript y Vite, en la carpeta `web`
+- **Mapas:** Leaflet con OpenStreetMap
+- **APIs externas:** OpenCage (buscar direcciones) y OpenRouteService (rutas por calle con indicaciones en español)
 - **Pruebas:** xUnit
-- **Contenedores:** Docker (desde la semana 9)
+- **Contenedores:** Docker Compose (base de datos, Api y enviador de correos)
 
 ---
 
@@ -105,14 +105,18 @@ stateDiagram-v2
 
 ### Funcionalidades
 
-1. Cotizar un envío antes de crearlo
-2. Crear un envío, eligiendo si el cliente envía o recibe el paquete
-3. Consultar mis envíos
-4. Cancelar un envío
+1. Cotizar un envío antes de crearlo (precio, distancia y tiempo estimado)
+2. Crear un envío marcando los puntos en el mapa o buscando la dirección, con detalles del lugar (torre, piso, apartamento, dónde se encuentran) y la forma de pago (efectivo o tarjeta al entregar)
+3. Consultar mis envíos, que se actualizan solos
+4. Cancelar un envío antes de que lo recojan
 5. Ver los envíos disponibles (repartidor)
-6. Aceptar un envío (repartidor con permiso aprobado)
+6. Aceptar un envío (repartidor con permiso aprobado). Si dos lo aceptan a la vez, solo uno se lo queda
 7. Ver la ruta y las direcciones de los dos puntos (repartidor asignado)
-8. Marcar el paquete como recogido y confirmar la entrega
+8. Marcar el paquete como recogido y entregado con el código de 4 números que da el cliente
+9. Seguir al repartidor en el mapa en tiempo real, con el tiempo que falta
+10. Navegación por voz dentro de DashGo para el repartidor ("En 200 metros, gire a la derecha...")
+11. Chat entre el cliente y el repartidor dentro de cada envío
+12. Pedir el permiso de repartidor subiendo foto, cédula, licencia, matrícula y los datos del vehículo, y que un Administrador lo revise
 
 ---
 
@@ -127,12 +131,102 @@ stateDiagram-v2
 | Manejador de documentos y contenedor | 9 | Hecho |
 | Notificaciones | 10–11 | Hecho |
 | Reportes | 10–12 | Hecho |
-| Auditoría | 12–14 | Pendiente |
-| Interfaz web | 13 | Pendiente |
+| Auditoría | 12–14 | Hecho |
+| Interfaz web (DashGo) | 13–15 | Hecho |
+| Seguimiento en vivo, navegación por voz, chat y forma de pago | 15 | Hecho |
 
 ---
 
-## Cómo ejecutar (Práctica 1)
+## Cómo ejecutar DashGo
+
+### Requisitos
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) encendido
+- [Node.js](https://nodejs.org/) 20.19 o 22.12 en adelante (para el frontend)
+- .NET SDK 8, solo para correr las pruebas (`dotnet test`)
+
+### 1. Variables de entorno
+
+Copia el archivo de ejemplo y llénalo. El `.env` nunca se sube al repositorio.
+
+```
+Copy-Item .env.example .env
+```
+
+| Variable | Para qué | ¿Obligatoria? |
+|---|---|---|
+| `DB_PASSWORD` | Contraseña del usuario `sa` de SQL Server | Sí (sirve la del ejemplo) |
+| `DESPACHO_ADMIN_CORREO` | Correo que se vuelve Administrador al arrancar la Api | Sí, pon tu correo |
+| `SMTP_HOST`, `SMTP_PUERTO` | Servidor de correo (Gmail: `smtp.gmail.com` y `587`) | Para que lleguen los correos |
+| `SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE` | Cuenta de Gmail y su [contraseña de aplicación](https://myaccount.google.com/apppasswords) | Para que lleguen los correos |
+| `OPENCAGE_API_KEY` | Clave gratis de [OpenCage](https://opencagedata.com/) para buscar direcciones | Para el buscador de direcciones |
+| `OPENROUTESERVICE_API_KEY` | Clave gratis de [OpenRouteService](https://openrouteservice.org/) para la navegación | Para la navegación por voz |
+| `DESPACHO_URL_ACTIVACION` | Dirección de la página `/activar` que va en el correo | No (por defecto `http://localhost:5173/activar`) |
+
+Sin las claves de OpenCage y OpenRouteService la app funciona igual: los puntos se marcan tocando el mapa, y el repartidor usa el enlace a Google Maps en vez de la navegación por voz.
+
+### 2. Levantar el backend
+
+```
+docker compose up --build -d
+```
+
+Crea la base de datos, aplica las migraciones y deja la Api en http://localhost:8080. La primera vez tarda unos minutos.
+
+### 3. Levantar el frontend
+
+```
+cd web
+npm install
+npm run dev
+```
+
+DashGo queda en **http://localhost:5173**. Vite manda las peticiones de `/api` a la Api del paso anterior.
+
+### 4. Correr las pruebas
+
+Desde la raíz del repositorio:
+
+```
+dotnet test
+```
+
+### Cómo probar todos los roles
+
+DashGo tiene tres papeles: **cliente**, **repartidor** y **Administrador**. Para verlos todos hacen falta dos cuentas, porque nadie puede aprobar su propia solicitud. Lo más cómodo es abrir una ventana normal y otra de incógnito.
+
+Con Gmail se pueden tener varias cuentas con un solo correo usando `+`: `tucorreo+admin@gmail.com` y `tucorreo+repartidor@gmail.com` llegan a la misma bandeja.
+
+1. **Administrador.** Pon en `.env` `DESPACHO_ADMIN_CORREO=tucorreo+admin@gmail.com`. Regístrala en DashGo, actívala con el correo y corre `docker compose up -d --force-recreate api`. Este comando vuelve a crear la Api, así lee el `.env` de nuevo y aplica el Administrador. Al volver a entrar le aparece **Administración** en el menú.
+2. **Repartidor.** En la otra ventana registra `tucorreo+repartidor@gmail.com` y actívala con el correo. En **Mi cuenta → Quiero ser repartidor** sube los cuatro documentos (foto de perfil, cédula, licencia y matrícula; los tres últimos pueden ser foto o PDF), guarda el vehículo y toca **Enviar solicitud**.
+3. **Aprobar.** Con el Administrador: **Administración → Solicitudes**, revisa los documentos y toca **Aprobar**. Al repartidor le llega un aviso y aparece **Repartir** en su menú.
+4. **Cliente.** Cualquier cuenta crea un envío desde **Mis envíos → Crear envío**. El Administrador también puede ser cliente.
+5. **Entregar.** El repartidor acepta el envío en **Repartir**, toca **Navegar en DashGo** y marca recogido y entregado con los códigos que el cliente ve en su envío. Mientras tanto, el cliente ve la moto en el mapa y pueden escribirse por el chat.
+
+Si los correos no llegan (por ejemplo, con los valores de ejemplo del `.env`), el enlace de activación se puede leer de la cola, como se explica en la sección [Contenedor](#contenedor).
+
+En la PC, el navegador da una ubicación aproximada, así que la moto puede aparecer lejos. Para simular que el repartidor se mueve: en Chrome, `F12` → ⋮ → **More tools → Sensors** → **Location** → escribir la latitud y la longitud.
+
+### Probar desde el teléfono
+
+El GPS del teléfono solo funciona en páginas `https`. Para abrir DashGo desde un teléfono se usa un túnel gratuito de Cloudflare, con Docker y `npm run dev` corriendo:
+
+```
+winget install --id Cloudflare.cloudflared
+cloudflared tunnel --protocol http2 --url http://localhost:5173
+```
+
+El túnel muestra una dirección `https://...trycloudflare.com`. Esa es la que se abre en el teléfono, de preferencia en Chrome. Para que el enlace del correo de activación también abra en el teléfono, pon en `.env` `DESPACHO_URL_ACTIVACION=https://...trycloudflare.com/activar` y corre `docker compose up -d`.
+
+- La dirección cambia cada vez que se abre el túnel.
+- La PC tiene que quedarse encendida y sin suspender mientras se prueba.
+- El repartidor debe dejar DashGo abierto con la pantalla encendida para que el cliente lo vea moverse. Una página web no puede seguir el GPS en segundo plano.
+
+---
+
+## Cómo ejecutar sin Docker (Práctica 1)
+
+Así se corría el proyecto en la Práctica 1, antes de Docker y del frontend. Se deja como referencia; la forma recomendada es la de la sección anterior.
 
 ### Requisitos
 
@@ -148,7 +242,7 @@ Nunca se guardan en el repositorio. En PowerShell se ponen con `$env:NOMBRE = "<
 | Variable | Para qué |
 |---|---|
 | `DESPACHO_CONEXION` | Cadena de conexión a SQL Server. La usan la Api y el EnviadorCorreos |
-| `DESPACHO_URL_ACTIVACION` | Dirección base del enlace de activación (la del endpoint `GET /api/cuentas/activar`) |
+| `DESPACHO_URL_ACTIVACION` | Dirección de la página `/activar` del frontend, que lleva el enlace del correo. Por defecto `http://localhost:5173/activar`. Para abrir el enlace desde el teléfono, ponla en `.env` con la dirección que usa el teléfono (la IP de la PC en la red o la del túnel https) |
 | `DESPACHO_ADMIN_CORREO` | Correo de un usuario ya registrado que la Api convierte en Administrador al arrancar |
 | `SMTP_HOST` | Servidor SMTP |
 | `SMTP_PUERTO` | Puerto del servidor SMTP |
@@ -343,15 +437,15 @@ Los datos sobreviven en dos volúmenes con nombre: `datos-sql` (la base de datos
 
 Para detener el proyecto: `Ctrl + C` en la terminal donde corre, o `docker compose down` desde otra terminal. `docker compose down` borra los contenedores pero conserva los volúmenes: al volver a levantar, los usuarios y los documentos siguen ahí. (`docker compose down -v` sí borra los datos.)
 
-**Correos:** con los valores de ejemplo del `.env`, los correos quedan en la cola pero no salen. Para que lleguen, pon en `.env` una cuenta de Gmail con su contraseña de aplicación (`SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`). Sin correo real, el token de activación se puede leer de la base:
+**Correos:** con los valores de ejemplo del `.env`, los correos quedan en la cola pero no salen. Para que lleguen, pon en `.env` una cuenta de Gmail con su contraseña de aplicación (`SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`). Sin correo real, el enlace de activación se puede leer del correo que quedó en la cola (la tabla `TokensActivacion` guarda solo la huella del token, que no sirve para activar):
 
 ```
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ejemplo_Clave123!" -C -d DespachoEntregas -h -1 -W -Q "SELECT TOP 1 t.Token FROM TokensActivacion t JOIN Usuarios u ON u.Id = t.UsuarioId WHERE u.Correo = 'CORREO' ORDER BY t.Id DESC"
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ejemplo_Clave123!" -C -d DespachoEntregas -h -1 -W -Q "SELECT TOP 1 Cuerpo FROM CorreosEnCola WHERE Destinatario = 'CORREO' ORDER BY Id DESC"
 ```
 
-y la cuenta se activa abriendo `http://localhost:8080/api/cuentas/activar?token=TOKEN`.
+y la cuenta se activa abriendo en el navegador el enlace `http://localhost:5173/activar?token=...` que aparece en ese texto.
 
-**Administrador inicial:** registra y activa la cuenta cuyo correo está en `DESPACHO_ADMIN_CORREO` del `.env`, y luego ejecuta `docker compose restart api`. Al arrancar, la Api convierte esa cuenta en Administrador.
+**Administrador inicial:** registra y activa la cuenta cuyo correo está en `DESPACHO_ADMIN_CORREO` del `.env`, y luego ejecuta `docker compose up -d --force-recreate api`. Al arrancar, la Api convierte esa cuenta en Administrador.
 
 ## Manejador de documentos
 
@@ -385,6 +479,16 @@ curl -X POST http://localhost:8080/api/documentos -H "Authorization: Bearer TOKE
 ```
 
 **Sin clave o con la API caída:** la operación responde `503` con un mensaje claro ("El servicio de direcciones no está configurado." o "El servicio de direcciones no está disponible. Intenta más tarde.") y el resto del proyecto sigue funcionando. Con la clave de ejemplo del `.env.example`, la respuesta es la segunda.
+
+### Navegación del repartidor
+
+**API:** OpenRouteService Directions: calcula la ruta por calle y las indicaciones de cada giro en español.
+
+**Operación que la usa:** `GET /api/repartidor/envios/{id}/navegacion?latitud=18.48&longitud=-69.91`. Solo el repartidor asignado, con el envío `Asignado` o `EnRuta`. La latitud y longitud son la posición actual del repartidor. Mientras el envío está `Asignado`, la ruta lleva a la recogida; cuando está `EnRuta`, a la entrega. La respuesta trae el trazado de la ruta y los pasos (`instruccion`, `distanciaMetros`, `latitud`, `longitud`), que la página del repartidor lee en voz alta.
+
+**Variable:** `OPENROUTESERVICE_API_KEY`, en el archivo `.env`. Igual que la de OpenCage, la clave solo la usa el backend y no está en el código ni en ningún commit. La clave gratuita se obtiene en https://openrouteservice.org.
+
+**Sin clave o con la API caída:** responde `503` ("La navegación no está configurada." o "No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
 
 ## Notificaciones
 
@@ -552,3 +656,19 @@ curl.exe -s "$base/api/auditoria?usuarioId=$idR&entidad=Usuario&desde=2026-11-01
 No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria`, el servicio de auditoría solo tiene el método de consulta, y `CoreDbContext` lanza una excepción y no guarda nada si algún código intenta modificar o borrar un registro.
 
 El historial vive en la base de datos, en el volumen `datos-sql`. Sobrevive a `docker compose down` (sin `-v`): al volver a ejecutar `docker compose up`, los registros siguen ahí. Solo `docker compose down -v` los borra, junto con el resto de los datos.
+
+## Seguridad
+
+Revisión hecha contra una lista de 10 puntos comunes (límites de peticiones, secretos, validación, acceso a datos ajenos, contraseñas, sesiones y CORS).
+
+| Punto | Cómo lo cumple el proyecto |
+|---|---|
+| Límite de peticiones por IP | Toda la API: 300 por minuto. Iniciar sesión, registro, activar, reenviar activación, recuperar y restablecer contraseña: 20 cada 10 minutos. Buscar direcciones y calcular rutas (gastan la cuota de OpenCage y OpenRouteService): 30 por minuto. Al pasarse responde `429` con `{"error":"Demasiadas solicitudes. Espera un momento e intenta de nuevo."}` y la cabecera `Retry-After`. Está en `src/Despacho.Api/Seguridad/LimitesPeticiones.cs`. |
+| IP real detrás del proxy | La API usa `X-Forwarded-For` solo si la petición llega desde la propia máquina o una red privada (el proxy de Vite, Docker o el túnel). Desde internet esa cabecera se ignora, así que nadie puede inventar una IP para esquivar el límite. |
+| Intentos de contraseña | Además del límite por IP, cada cuenta se bloquea 15 minutos después de 5 contraseñas incorrectas seguidas. |
+| Secretos | Las claves (`DB_PASSWORD`, `OPENCAGE_API_KEY`, `OPENROUTESERVICE_API_KEY`, correo) están solo en `.env`, que no se sube al repositorio. En producción van en el panel de variables del servidor. |
+| Consultas y validación | Todo pasa por EF Core, que arma consultas parametrizadas; no hay SQL escrito a mano con datos del usuario. Cada servicio valida de nuevo en el servidor lo que llega del formulario. |
+| Datos ajenos | Cada servicio comprueba quién pregunta: un cliente solo ve sus envíos y su seguimiento, y solo el repartidor asignado puede actualizar la ubicación o pedir la navegación. |
+| Contraseñas y tokens | Las contraseñas se guardan con `PasswordHasher` de ASP.NET Core. Los tokens de sesión y de activación se guardan como huella SHA-256 (`HuellaToken`): si alguien copia la base, no puede usarlos para entrar. |
+| Sesiones | Vencen a las 8 horas y se revocan al cerrar sesión o al desactivar al usuario. |
+| CORS | No está abierto con `*`. El frontend llama a la API por el mismo origen gracias al proxy de Vite. |

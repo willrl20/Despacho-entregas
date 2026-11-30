@@ -1,3 +1,4 @@
+using Despacho.Negocio.Chat;
 using Despacho.Negocio.Envios;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,10 +11,23 @@ public class NegocioDbContext : DbContext
     }
 
     public DbSet<Envio> Envios => Set<Envio>();
+    public DbSet<MensajeChat> MensajesChat => Set<MensajeChat>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<MensajeChat>(entity =>
+        {
+            entity.ToTable("MensajesChat");
+
+            entity.Property(m => m.Texto)
+                .IsRequired()
+                .HasMaxLength(ServicioChat.LargoMaximo);
+
+            // El chat siempre se lee por envío y en orden de llegada.
+            entity.HasIndex(m => new { m.EnvioId, m.Id });
+        });
 
         modelBuilder.Entity<Envio>(entity =>
         {
@@ -31,11 +45,47 @@ public class NegocioDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
+            entity.Property(e => e.OrigenTipoLugar)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             entity.Property(e => e.OrigenReferencia)
                 .HasMaxLength(200);
 
+            entity.Property(e => e.OrigenEdificio)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.OrigenPiso)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.OrigenApartamento)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.OrigenIndicaciones)
+                .HasMaxLength(150);
+
+            entity.Property(e => e.DestinoTipoLugar)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(e => e.MetodoPago)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
             entity.Property(e => e.DestinoReferencia)
                 .HasMaxLength(200);
+
+            entity.Property(e => e.DestinoEdificio)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.DestinoPiso)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.DestinoApartamento)
+                .HasMaxLength(20);
+
+            entity.Property(e => e.DestinoIndicaciones)
+                .HasMaxLength(150);
 
             entity.Property(e => e.ContactoNombre)
                 .IsRequired()
@@ -51,6 +101,16 @@ public class NegocioDbContext : DbContext
 
             entity.Property(e => e.Costo)
                 .HasPrecision(10, 2);
+
+            entity.Property(e => e.CodigoRecogida)
+                .HasMaxLength(CodigosConfirmacion.Digitos);
+
+            entity.Property(e => e.CodigoEntrega)
+                .HasMaxLength(CodigosConfirmacion.Digitos);
+
+            entity.Property(e => e.Estado).IsConcurrencyToken();
+            entity.Property(e => e.IntentosRecogida).IsConcurrencyToken();
+            entity.Property(e => e.IntentosEntrega).IsConcurrencyToken();
 
             entity.HasIndex(e => e.ClienteId);
 

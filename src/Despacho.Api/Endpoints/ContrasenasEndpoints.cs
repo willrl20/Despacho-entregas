@@ -15,7 +15,7 @@ public static class ContrasenasEndpoints
         {
             await servicio.SolicitarRecuperacionAsync(solicitud?.Correo);
             return Results.Ok(new { mensaje = "Si el correo está registrado, te enviamos un código para restablecer la contraseña." });
-        });
+        }).RequireRateLimiting(LimitesPeticiones.PoliticaCuenta);
 
         grupo.MapPost("/restablecer", async (SolicitudRestablecimiento? solicitud, IServicioContrasenas servicio) =>
         {
@@ -23,7 +23,7 @@ public static class ContrasenasEndpoints
             if (resultado.Exito)
                 return Results.Ok(new { mensaje = "Contraseña actualizada. Inicia sesión de nuevo." });
             return Results.BadRequest(new { error = resultado.Error });
-        });
+        }).RequireRateLimiting(LimitesPeticiones.PoliticaCuenta);
 
         grupo.MapPost("/cambiar", async (SolicitudCambioContrasena? solicitud, HttpContext http, IServicioContrasenas servicio) =>
         {

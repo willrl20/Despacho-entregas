@@ -13,4 +13,6 @@ public interface IServicioNotificaciones
     Task<Resultado> MarcarLeidaAsync(int usuarioId, int notificacionId);
 
     Task<Resultado> CambiarPreferenciaCorreoAsync(int usuarioId, bool correoActivo);
+
+    Task<bool> CorreoActivoAsync(int usuarioId);
 }

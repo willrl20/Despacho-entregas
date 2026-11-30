@@ -16,10 +16,11 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       DESPACHO_CONEXION: "Server=db;Database=DespachoEntregas;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True"
-      DESPACHO_URL_ACTIVACION: http://localhost:8080/api/cuentas/activar
+      DESPACHO_URL_ACTIVACION: ${DESPACHO_URL_ACTIVACION:-http://localhost:5173/activar}
       DESPACHO_ADMIN_CORREO: ${DESPACHO_ADMIN_CORREO}
       DESPACHO_RUTA_DOCUMENTOS: /app/documentos
       OPENCAGE_API_KEY: ${OPENCAGE_API_KEY}
+      OPENROUTESERVICE_API_KEY: ${OPENROUTESERVICE_API_KEY}
       Logging__LogLevel__System.Net.Http.HttpClient: Warning
     volumes:
       - documentos:/app/documentos

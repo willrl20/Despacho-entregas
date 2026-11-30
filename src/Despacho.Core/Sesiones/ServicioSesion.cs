@@ -68,7 +68,7 @@ public sealed class ServicioSesion : IServicioSesion
         _db.Sesiones.Add(new Sesion
         {
             UsuarioId = usuario.Id,
-            Token = token,
+            Token = HuellaToken.Calcular(token),
             CreadaEnUtc = ahora,
             VenceEnUtc = ahora.AddHours(HorasSesion)
         });
@@ -82,7 +82,8 @@ public sealed class ServicioSesion : IServicioSesion
         if (string.IsNullOrWhiteSpace(token))
             return null;
 
-        var sesion = await _db.Sesiones.FirstOrDefaultAsync(s => s.Token == token);
+        var huella = HuellaToken.Calcular(token);
+        var sesion = await _db.Sesiones.FirstOrDefaultAsync(s => s.Token == huella);
         if (sesion is null || sesion.Revocada || sesion.VenceEnUtc <= _reloj.AhoraUtc)
             return null;
 
@@ -98,7 +99,8 @@ public sealed class ServicioSesion : IServicioSesion
         if (string.IsNullOrWhiteSpace(token))
             return;
 
-        var sesion = await _db.Sesiones.FirstOrDefaultAsync(s => s.Token == token);
+        var huella = HuellaToken.Calcular(token);
+        var sesion = await _db.Sesiones.FirstOrDefaultAsync(s => s.Token == huella);
         if (sesion is not null && !sesion.Revocada)
         {
             sesion.Revocada = true;

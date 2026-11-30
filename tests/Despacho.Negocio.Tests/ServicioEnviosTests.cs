@@ -239,7 +239,7 @@ public class ServicioEnviosTests
         await negocioDb.SaveChangesAsync();
 
         // Act
-        var resultado = await servicio.MarcarRecogidoAsync(11, creado.Valor);
+        var resultado = await servicio.MarcarRecogidoAsync(11, creado.Valor, envio.CodigoRecogida);
 
         // Assert
         Assert.False(resultado.Exito);

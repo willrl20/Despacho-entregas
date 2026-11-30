@@ -24,8 +24,26 @@ public sealed class ServicioEnvios : IServicioEnvios
     public const string MensajeTransicionInvalida = "El envío no puede cambiar a ese estado.";
     public const string MensajeNoPuedeCancelar = "Solo el cliente del envío o un Administrador pueden cancelarlo.";
     public const string MensajeSinRuta = "No puedes ver la ruta de este envío.";
+    public const string MensajeMetodoPagoInvalido = "Elige cómo vas a pagar: Efectivo o Tarjeta.";
+    public const string MensajeTipoLugarInvalido = "El tipo de lugar no es válido. Elige Casa, Edificio, Negocio u Otro.";
+    public const string MensajeEdificioSinNombre = "Si el lugar es un edificio, escribe el nombre de la torre o edificio.";
+    public const string MensajeDetallesDireccionMuyLargos = "Los detalles de la dirección son demasiado largos.";
 
-    private sealed record Validado(ModalidadEnvio Modalidad, TamanoPaquete Tamano, double DistanciaKm, decimal Costo);
+    public const string MensajeCodigoRecogidaIncorrecto = "El código no es correcto. Pídeselo a la persona que te entrega el paquete.";
+    public const string MensajeCodigoEntregaIncorrecto = "El código no es correcto. Pídeselo a la persona que lo recibe.";
+    public const string MensajeDemasiadosIntentos = "Demasiados intentos. Comunícate con el cliente.";
+    public const string MensajeIntenteDeNuevo = "No pudimos procesar la solicitud. Inténtalo de nuevo.";
+
+    private const int IntentosPorConflicto = 5;
+
+    private sealed record Validado(
+        ModalidadEnvio Modalidad,
+        TamanoPaquete Tamano,
+        double DistanciaKm,
+        decimal Costo,
+        TipoLugar OrigenTipoLugar,
+        TipoLugar DestinoTipoLugar,
+        MetodoPago MetodoPago);
 
     public const string TituloEnvioAceptado = "Tu envío fue aceptado";
     public const string TituloEnvioEntregado = "Tu envío fue entregado";
@@ -66,11 +84,41 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (string.IsNullOrWhiteSpace(datos.DescripcionPaquete) || datos.DescripcionPaquete.Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
 
-        if (datos.OrigenReferencia != null && datos.OrigenReferencia.Length > 200)
+        if (datos.OrigenReferencia != null && datos.OrigenReferencia.Trim().Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
 
-        if (datos.DestinoReferencia != null && datos.DestinoReferencia.Length > 200)
+        if (datos.DestinoReferencia != null && datos.DestinoReferencia.Trim().Length > 200)
             return Resultado<Validado>.Falla(MensajeDatosInvalidos);
+
+        if (!TryParseTipoLugar(datos.OrigenTipoLugar, out var origenTipo)
+            || !TryParseTipoLugar(datos.DestinoTipoLugar, out var destinoTipo))
+            return Resultado<Validado>.Falla(MensajeTipoLugarInvalido);
+
+        var errorOrigen = ValidarDetalleDireccion(
+            origenTipo,
+            datos.OrigenEdificio,
+            datos.OrigenPiso,
+            datos.OrigenApartamento,
+            datos.OrigenIndicaciones);
+
+        if (errorOrigen != null)
+            return Resultado<Validado>.Falla(errorOrigen);
+
+        var errorDestino = ValidarDetalleDireccion(
+            destinoTipo,
+            datos.DestinoEdificio,
+            datos.DestinoPiso,
+            datos.DestinoApartamento,
+            datos.DestinoIndicaciones);
+
+        if (errorDestino != null)
+            return Resultado<Validado>.Falla(errorDestino);
+
+        // Si no llega (versiones anteriores de la página), se toma efectivo.
+        var metodoPago = MetodoPago.Efectivo;
+        if (!string.IsNullOrWhiteSpace(datos.MetodoPago)
+            && (!Enum.TryParse(datos.MetodoPago.Trim(), true, out metodoPago) || !Enum.IsDefined(metodoPago) || datos.MetodoPago.Trim().All(char.IsDigit)))
+            return Resultado<Validado>.Falla(MensajeMetodoPagoInvalido);
 
         var distancia = TarifaEnvio.CalcularDistanciaKm(datos.OrigenLatitud, datos.OrigenLongitud, datos.DestinoLatitud, datos.DestinoLongitud);
         if (distancia < 0.05)
@@ -79,8 +127,58 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (distancia > TarifaEnvio.DistanciaMaximaKm)
             return Resultado<Validado>.Falla(MensajeMuyLejos);
 
-        return Resultado<Validado>.Ok(new Validado(modalidad, tamano, distancia, TarifaEnvio.CalcularCosto(distancia, tamano)));
+        return Resultado<Validado>.Ok(new Validado(
+            modalidad,
+            tamano,
+            distancia,
+            TarifaEnvio.CalcularCosto(distancia, tamano),
+            origenTipo,
+            destinoTipo,
+            metodoPago));
     }
+
+    private static bool TryParseTipoLugar(string? valor, out TipoLugar tipo)
+    {
+        tipo = TipoLugar.Otro;
+
+        if (string.IsNullOrWhiteSpace(valor))
+            return true;
+
+        var texto = valor.Trim();
+        foreach (var opcion in Enum.GetValues<TipoLugar>())
+        {
+            if (string.Equals(opcion.ToString(), texto, StringComparison.OrdinalIgnoreCase))
+            {
+                tipo = opcion;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? ValidarDetalleDireccion(
+        TipoLugar tipo,
+        string? edificio,
+        string? piso,
+        string? apartamento,
+        string? indicaciones)
+    {
+        if (tipo == TipoLugar.Edificio && string.IsNullOrWhiteSpace(edificio))
+            return MensajeEdificioSinNombre;
+
+        if (ExcedeLongitud(edificio, 100)
+            || ExcedeLongitud(piso, 20)
+            || ExcedeLongitud(apartamento, 20)
+            || ExcedeLongitud(indicaciones, 150))
+            return MensajeDetallesDireccionMuyLargos;
+
+        return null;
+    }
+
+    private static bool ExcedeLongitud(string? valor, int maximo) => valor != null && valor.Trim().Length > maximo;
+
+    private static string? Limpiar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
     private static bool LatitudValida(double valor) => valor >= -90 && valor <= 90;
 
@@ -92,7 +190,7 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (!validado.Exito)
             return Resultado<Cotizacion>.Falla(validado.Error!);
 
-        return Resultado<Cotizacion>.Ok(new Cotizacion(validado.Valor!.DistanciaKm, validado.Valor.Costo));
+        return Resultado<Cotizacion>.Ok(new Cotizacion(validado.Valor!.DistanciaKm, validado.Valor.Costo, EstimadorViaje.Minutos(validado.Valor.DistanciaKm)));
     }
 
     public async Task<Resultado<int>> CrearAsync(int clienteId, DatosEnvio? datos)
@@ -110,18 +208,33 @@ public sealed class ServicioEnvios : IServicioEnvios
             Modalidad = v.Modalidad,
             OrigenLatitud = d.OrigenLatitud,
             OrigenLongitud = d.OrigenLongitud,
-            OrigenReferencia = d.OrigenReferencia?.Trim(),
+            OrigenReferencia = Limpiar(d.OrigenReferencia),
+            OrigenTipoLugar = v.OrigenTipoLugar,
+            OrigenEdificio = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenEdificio) : null,
+            OrigenPiso = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenPiso) : null,
+            OrigenApartamento = v.OrigenTipoLugar == TipoLugar.Edificio ? Limpiar(d.OrigenApartamento) : null,
+            OrigenIndicaciones = Limpiar(d.OrigenIndicaciones),
             DestinoLatitud = d.DestinoLatitud,
             DestinoLongitud = d.DestinoLongitud,
-            DestinoReferencia = d.DestinoReferencia?.Trim(),
+            DestinoReferencia = Limpiar(d.DestinoReferencia),
+            DestinoTipoLugar = v.DestinoTipoLugar,
+            DestinoEdificio = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoEdificio) : null,
+            DestinoPiso = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoPiso) : null,
+            DestinoApartamento = v.DestinoTipoLugar == TipoLugar.Edificio ? Limpiar(d.DestinoApartamento) : null,
+            DestinoIndicaciones = Limpiar(d.DestinoIndicaciones),
             ContactoNombre = d.ContactoNombre!.Trim(),
             ContactoTelefono = d.ContactoTelefono!.Trim(),
             DescripcionPaquete = d.DescripcionPaquete!.Trim(),
             Tamano = v.Tamano,
             DistanciaKm = v.DistanciaKm,
             Costo = v.Costo,
+            MetodoPago = v.MetodoPago,
             CreadoEnUtc = _reloj.AhoraUtc
         };
+
+        var codigos = CodigosConfirmacion.GenerarPar();
+        envio.CodigoRecogida = codigos.Recogida;
+        envio.CodigoEntrega = codigos.Entrega;
 
         _db.Envios.Add(envio);
         await _db.SaveChangesAsync();
@@ -129,12 +242,12 @@ public sealed class ServicioEnvios : IServicioEnvios
         return Resultado<int>.Ok(envio.Id);
     }
 
-    public async Task<IReadOnlyList<EnvioResumen>> ListarDeClienteAsync(int clienteId)
+    public async Task<IReadOnlyList<EnvioCliente>> ListarDeClienteAsync(int clienteId)
     {
         return await _db.Envios
             .Where(e => e.ClienteId == clienteId)
             .OrderByDescending(e => e.CreadoEnUtc)
-            .Select(e => new EnvioResumen(
+            .Select(e => new EnvioCliente(
                 e.Id,
                 e.Modalidad.ToString(),
                 e.Estado.ToString(),
@@ -143,7 +256,21 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.RepartidorId,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.CodigoRecogida,
+                e.CodigoEntrega,
+                e.OrigenTipoLugar.ToString(),
+                e.OrigenEdificio,
+                e.OrigenPiso,
+                e.OrigenApartamento,
+                e.OrigenIndicaciones,
+                e.DestinoTipoLugar.ToString(),
+                e.DestinoEdificio,
+                e.DestinoPiso,
+                e.DestinoApartamento,
+                e.DestinoIndicaciones,
+                e.MetodoPago.ToString()))
             .ToListAsync();
     }
 
@@ -160,7 +287,9 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DistanciaKm,
                 e.Costo,
                 e.RepartidorId,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
             .ToListAsync();
     }
 
@@ -173,12 +302,28 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (!esAdministrador && envio.ClienteId != usuarioId)
             return Resultado.Falla(MensajeNoPuedeCancelar);
 
-        if (!envio.CambiarEstado(EstadoEnvio.Cancelado))
-            return Resultado.Falla(MensajeTransicionInvalida);
+        // El estado es token de concurrencia: si un repartidor lo aceptó o lo recogió mientras tanto,
+        // el guardado choca. Se vuelve a leer el envío y se decide con su estado real.
+        for (var intento = 0; intento < IntentosPorConflicto; intento++)
+        {
+            if (!envio.CambiarEstado(EstadoEnvio.Cancelado))
+                return Resultado.Falla(MensajeTransicionInvalida);
 
-        await _db.SaveChangesAsync();
+            try
+            {
+                await _db.SaveChangesAsync();
+                return Resultado.Ok();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _db.ChangeTracker.Clear();
+                envio = await _db.Envios.FindAsync(envioId);
+                if (envio == null)
+                    return Resultado.Falla(MensajeNoExiste);
+            }
+        }
 
-        return Resultado.Ok();
+        return Resultado.Falla(MensajeIntenteDeNuevo);
     }
 
     public async Task<Resultado<IReadOnlyList<EnvioDisponible>>> ListarDisponiblesAsync(int repartidorId)
@@ -194,10 +339,39 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.Tamano.ToString(),
                 e.DistanciaKm,
                 e.Costo,
-                e.CreadoEnUtc))
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
             .ToListAsync();
 
         return Resultado<IReadOnlyList<EnvioDisponible>>.Ok(envios);
+    }
+
+    public async Task<Resultado<IReadOnlyList<EnvioResumen>>> ListarMisEntregasAsync(int repartidorId)
+    {
+        if (!await _permisos.TienePermisoAsync(repartidorId, Permiso.Repartidor))
+            return Resultado<IReadOnlyList<EnvioResumen>>.Falla(MensajeSinPermiso);
+
+        var entregas = await _db.Envios
+            .Where(e => e.RepartidorId == repartidorId)
+            .OrderBy(e => e.Estado == EstadoEnvio.Asignado || e.Estado == EstadoEnvio.EnRuta ? 0 : 1)
+            .ThenByDescending(e => e.CreadoEnUtc)
+            .ThenByDescending(e => e.Id)
+            .Select(e => new EnvioResumen(
+                e.Id,
+                e.Modalidad.ToString(),
+                e.Estado.ToString(),
+                e.DescripcionPaquete,
+                e.Tamano.ToString(),
+                e.DistanciaKm,
+                e.Costo,
+                e.RepartidorId,
+                e.CreadoEnUtc,
+                EstimadorViaje.Minutos(e.DistanciaKm),
+                e.MetodoPago.ToString()))
+            .ToListAsync();
+
+        return Resultado<IReadOnlyList<EnvioResumen>>.Ok(entregas);
     }
 
     public async Task<Resultado> AceptarAsync(int repartidorId, int envioId)
@@ -216,7 +390,18 @@ public sealed class ServicioEnvios : IServicioEnvios
             return Resultado.Falla(MensajeNoDisponible);
 
         envio.RepartidorId = repartidorId;
-        await _db.SaveChangesAsync();
+
+        // Dos repartidores pueden tocar "Aceptar" a la vez. El estado es token de concurrencia: SQL Server solo
+        // guarda si el envío sigue Pendiente, así que el segundo choca y recibe "ya no está disponible".
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            return Resultado.Falla(MensajeNoDisponible);
+        }
 
         await AvisoSeguro.EjecutarAsync(_logger, "EnvioAceptado", envio.ClienteId, () =>
             _notificaciones.NotificarAsync(
@@ -249,31 +434,53 @@ public sealed class ServicioEnvios : IServicioEnvios
             envio.ContactoNombre,
             envio.ContactoTelefono,
             envio.DescripcionPaquete,
-            envio.Tamano.ToString()));
+            envio.Tamano.ToString(),
+            envio.OrigenTipoLugar.ToString(),
+            envio.OrigenEdificio,
+            envio.OrigenPiso,
+            envio.OrigenApartamento,
+            envio.OrigenIndicaciones,
+            envio.DestinoTipoLugar.ToString(),
+            envio.DestinoEdificio,
+            envio.DestinoPiso,
+            envio.DestinoApartamento,
+            envio.DestinoIndicaciones,
+            envio.MetodoPago.ToString()));
     }
 
-    public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId) =>
-        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.EnRuta);
+    public Task<Resultado> MarcarRecogidoAsync(int repartidorId, int envioId, string? codigo) =>
+        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.EnRuta, codigo);
 
-    public Task<Resultado> ConfirmarEntregaAsync(int repartidorId, int envioId) =>
-        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.Entregado);
+    public Task<Resultado> ConfirmarEntregaAsync(int repartidorId, int envioId, string? codigo) =>
+        CambiarComoRepartidorAsync(repartidorId, envioId, EstadoEnvio.Entregado, codigo);
 
-    private async Task<Resultado> CambiarComoRepartidorAsync(int repartidorId, int envioId, EstadoEnvio nuevo)
+    private async Task<Resultado> CambiarComoRepartidorAsync(int repartidorId, int envioId, EstadoEnvio nuevo, string? codigo)
     {
-        var envio = await _db.Envios.FindAsync(envioId);
-        if (envio == null)
-            return Resultado.Falla(MensajeNoExiste);
+        Envio? envio = null;
+        Resultado? resultado = null;
 
-        if (envio.RepartidorId != repartidorId)
-            return Resultado.Falla(MensajeNoEsTuEnvio);
+        for (var intento = 0; intento < IntentosPorConflicto && resultado == null; intento++)
+        {
+            if (intento > 0)
+                _db.ChangeTracker.Clear();
 
-        if (!envio.CambiarEstado(nuevo))
-            return Resultado.Falla(MensajeTransicionInvalida);
+            envio = await _db.Envios.FindAsync(envioId);
 
-        if (nuevo == EstadoEnvio.Entregado)
-            envio.EntregadoEnUtc = _reloj.AhoraUtc;
+            try
+            {
+                resultado = await ProcesarCambioAsync(envio, repartidorId, nuevo, codigo);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                resultado = null;
+            }
+        }
 
-        await _db.SaveChangesAsync();
+        if (resultado == null)
+            return Resultado.Falla(MensajeIntenteDeNuevo);
+
+        if (!resultado.Exito || envio == null)
+            return resultado;
 
         if (nuevo == EstadoEnvio.Entregado)
         {
@@ -283,6 +490,45 @@ public sealed class ServicioEnvios : IServicioEnvios
                     TituloEnvioEntregado,
                     $"Tu envío #{envio.Id} fue entregado."));
         }
+
+        return Resultado.Ok();
+    }
+
+    private async Task<Resultado> ProcesarCambioAsync(Envio? envio, int repartidorId, EstadoEnvio nuevo, string? codigo)
+    {
+        if (envio == null)
+            return Resultado.Falla(MensajeNoExiste);
+
+        if (envio.RepartidorId != repartidorId)
+            return Resultado.Falla(MensajeNoEsTuEnvio);
+
+        if (!MaquinaEstadosEnvio.PuedeCambiar(envio.Estado, nuevo))
+            return Resultado.Falla(MensajeTransicionInvalida);
+
+        var recogiendo = nuevo == EstadoEnvio.EnRuta;
+        var intentos = recogiendo ? envio.IntentosRecogida : envio.IntentosEntrega;
+        if (intentos >= CodigosConfirmacion.IntentosMaximos)
+            return Resultado.Falla(MensajeDemasiadosIntentos);
+
+        var esperado = recogiendo ? envio.CodigoRecogida : envio.CodigoEntrega;
+        if (!CodigosConfirmacion.Coincide(esperado, codigo))
+        {
+            if (recogiendo)
+                envio.IntentosRecogida++;
+            else
+                envio.IntentosEntrega++;
+
+            await _db.SaveChangesAsync();
+
+            return Resultado.Falla(recogiendo ? MensajeCodigoRecogidaIncorrecto : MensajeCodigoEntregaIncorrecto);
+        }
+
+        envio.CambiarEstado(nuevo);
+
+        if (nuevo == EstadoEnvio.Entregado)
+            envio.EntregadoEnUtc = _reloj.AhoraUtc;
+
+        await _db.SaveChangesAsync();
 
         return Resultado.Ok();
     }

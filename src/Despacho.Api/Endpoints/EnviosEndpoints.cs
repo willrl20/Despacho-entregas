@@ -48,6 +48,15 @@ public static class EnviosEndpoints
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereSesion();
 
+        grupo.MapGet("/{id:int}/seguimiento", async (int id, HttpContext http, IServicioSeguimiento servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.VerSeguimientoAsync(usuario.Id, id);
+            if (resultado.Exito)
+                return Results.Ok(resultado.Valor);
+            return Results.BadRequest(new { error = resultado.Error });
+        }).RequiereRol(Rol.Estandar);
+
         return app;
     }
 }
