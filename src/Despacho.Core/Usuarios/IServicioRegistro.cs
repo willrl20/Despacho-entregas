@@ -5,7 +5,7 @@ namespace Despacho.Core.Usuarios;
 
 public interface IServicioRegistro
 {
-    Task<Resultado> RegistrarAsync(string? correo, string? contrasena);
+    Task<Resultado> RegistrarAsync(string? nombre, string? correo, string? contrasena);
 
     Task<Resultado> ActivarAsync(string? token);
 

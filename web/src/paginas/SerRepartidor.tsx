@@ -10,6 +10,7 @@ import { useContextoInterno } from '../componentes/contextoInterno'
 import { Estado } from '../componentes/Estado'
 import { Mensaje } from '../componentes/Mensaje'
 import { useCarga } from '../componentes/useCarga'
+import { useSesion } from '../contexto/useSesion'
 import '../estilos/paneles.css'
 import { formatearFechaHora, formatearTamanoArchivo } from '../utilidades/formato'
 import { documentoDe, PREFIJO_VEHICULO, REQUISITOS, TAMANO_MAXIMO, type Requisito } from '../utilidades/requisitosRepartidor'
@@ -171,6 +172,7 @@ function FormularioVehiculo({ documento, alCambiar }: { documento: Documento | u
 
 export function SerRepartidor() {
   const { puedeRepartir, cargandoPermisos } = useContextoInterno()
+  const { usuario } = useSesion()
   const cargarDocumentos = useCallback(() => listarDocumentos(), [])
   const cargarSolicitudes = useCallback(() => listarMisSolicitudes(), [])
   const documentos = useCarga(cargarDocumentos)
@@ -231,6 +233,12 @@ export function SerRepartidor() {
       </p>
 
       <Mensaje tipo="error" texto={documentos.error ?? solicitudes.error} />
+
+      {usuario && usuario.nombre === null && (
+        <p className="tarjeta__apoyo">
+          Tu cuenta todavía no tiene nombre. Agrégalo en <Link to="/cuenta">Mi cuenta</Link>: es lo que verán tus clientes.
+        </p>
+      )}
 
       {documentos.datos === null && !documentos.error ? (
         <p role="status" className="tarjeta__apoyo">

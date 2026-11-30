@@ -434,6 +434,10 @@ namespace Despacho.Core.Datos.Migraciones
                     b.Property<int>("IntentosFallidos")
                         .HasColumnType("int");
 
+                    b.Property<string>("Nombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("Rol")
                         .IsRequired()
                         .HasMaxLength(20)

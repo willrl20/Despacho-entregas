@@ -41,6 +41,9 @@ public class CoreDbContext : DbContext
             entity.HasIndex(u => u.Correo)
                 .IsUnique();
 
+            entity.Property(u => u.Nombre)
+                .HasMaxLength(NombreUsuario.LargoMaximo);
+
             entity.Property(u => u.HashContrasena)
                 .IsRequired();
 

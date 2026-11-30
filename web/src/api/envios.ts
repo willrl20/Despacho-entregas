@@ -1,5 +1,13 @@
 ﻿import { llamarApi } from './cliente'
-import type { Cotizacion, DatosEnvio, EnvioCliente, RespuestaEnvioCreado, RespuestaMensaje, SeguimientoEnvio } from './tipos'
+import type {
+  Cotizacion,
+  DatosEnvio,
+  EnvioCliente,
+  RepartidorDelEnvio,
+  RespuestaEnvioCreado,
+  RespuestaMensaje,
+  SeguimientoEnvio,
+} from './tipos'
 
 export function listarMisEnvios(): Promise<EnvioCliente[]> {
   return llamarApi<EnvioCliente[]>('/api/envios/mios')
@@ -19,4 +27,9 @@ export function crearEnvio(datos: DatosEnvio): Promise<RespuestaEnvioCreado> {
 
 export function verSeguimiento(id: number): Promise<SeguimientoEnvio> {
   return llamarApi<SeguimientoEnvio>(`/api/envios/${id}/seguimiento`)
+}
+
+export async function verRepartidorEnvio(id: number): Promise<RepartidorDelEnvio | null> {
+  const respuesta = await llamarApi<{ repartidor: RepartidorDelEnvio | null }>(`/api/envios/${id}/repartidor`)
+  return respuesta.repartidor
 }

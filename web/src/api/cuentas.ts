@@ -1,10 +1,17 @@
 import { llamarApi } from './cliente'
 import type { RespuestaMensaje } from './tipos'
 
-export function registrarCuenta(correo: string, contrasena: string): Promise<RespuestaMensaje> {
+export function registrarCuenta(nombre: string, correo: string, contrasena: string): Promise<RespuestaMensaje> {
   return llamarApi<RespuestaMensaje>('/api/cuentas/registro', {
     metodo: 'POST',
-    cuerpo: { correo, contrasena },
+    cuerpo: { nombre, correo, contrasena },
+  })
+}
+
+export function cambiarNombre(nombre: string): Promise<{ nombre: string; mensaje: string }> {
+  return llamarApi<{ nombre: string; mensaje: string }>('/api/cuentas/nombre', {
+    metodo: 'PUT',
+    cuerpo: { nombre },
   })
 }
 

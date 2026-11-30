@@ -5,6 +5,7 @@ import { cancelarEnvio, listarMisEnvios } from '../api/envios'
 import type { EnvioCliente, EstadoEnvio } from '../api/tipos'
 import { Boton } from '../componentes/Boton'
 import { TarjetaCodigos } from '../componentes/TarjetaCodigos'
+import { TarjetaRepartidor } from '../componentes/TarjetaRepartidor'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
 import { ChatEnvio } from '../componentes/ChatEnvio'
@@ -142,6 +143,10 @@ export function DetalleEnvio() {
               <dd>{formatearFecha(envio.creadoEnUtc)}</dd>
             </dl>
           </section>
+
+          {envio.repartidorId !== null && (enCurso || envio.estado === 'Entregado') && (
+            <TarjetaRepartidor idEnvio={envio.id} estado={envio.estado} />
+          )}
 
           {enCurso && <MapaSeguimiento idEnvio={envio.id} estado={envio.estado} />}
 

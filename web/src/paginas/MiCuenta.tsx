@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { mensajeDeError } from '../api/cliente'
 import { cambiarContrasena } from '../api/contrasenas'
+import { cambiarNombre } from '../api/cuentas'
 import { cambiarPreferenciaCorreo, verPreferenciaCorreo } from '../api/notificaciones'
 import { Boton } from '../componentes/Boton'
 import { Campo } from '../componentes/Campo'
@@ -57,6 +58,57 @@ function PreferenciaCorreo() {
         </label>
       )}
       {resultado && <Mensaje tipo={resultado.tipo} texto={resultado.texto} />}
+    </section>
+  )
+}
+
+function TuNombre({ actual }: { actual: string | null }) {
+  const { actualizarNombre } = useSesion()
+  const [nombre, setNombre] = useState(actual ?? '')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [exito, setExito] = useState<string | null>(null)
+
+  async function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    setError(null)
+    setExito(null)
+    setGuardando(true)
+    try {
+      const respuesta = await cambiarNombre(nombre.trim())
+      setNombre(respuesta.nombre)
+      actualizarNombre(respuesta.nombre)
+      setExito(respuesta.mensaje)
+    } catch (fallo) {
+      setError(mensajeDeError(fallo))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <section className="tarjeta" aria-labelledby="titulo-tu-nombre">
+      <h2 id="titulo-tu-nombre">Tu nombre</h2>
+      {actual === null && (
+        <p className="tarjeta__apoyo">
+          Tu cuenta todavía no tiene nombre. Si haces entregas, es lo que verán tus clientes.
+        </p>
+      )}
+      <form className="formulario" onSubmit={guardar} noValidate>
+        <Campo
+          etiqueta="Nombre y apellido"
+          autoComplete="name"
+          maxLength={60}
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          required
+        />
+        <Mensaje tipo="error" texto={error} />
+        <Mensaje tipo="exito" texto={exito} />
+        <Boton type="submit" cargando={guardando} disabled={nombre.trim() === (actual ?? '')}>
+          Guardar nombre
+        </Boton>
+      </form>
     </section>
   )
 }
@@ -143,6 +195,8 @@ export function MiCuenta() {
       <section className="tarjeta" aria-labelledby="titulo-datos-cuenta">
         <h2 id="titulo-datos-cuenta">Tus datos</h2>
         <dl className="datos-cortos">
+          <dt>Nombre</dt>
+          <dd>{usuario.nombre ?? 'Sin nombre'}</dd>
           <dt>Correo</dt>
           <dd>{usuario.correo}</dd>
           <dt>Tipo de cuenta</dt>
@@ -157,6 +211,7 @@ export function MiCuenta() {
         )}
       </section>
 
+      <TuNombre actual={usuario.nombre} />
       <PreferenciaCorreo />
       <CambiarContrasena />
     </>

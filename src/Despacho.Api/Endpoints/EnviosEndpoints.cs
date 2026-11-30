@@ -57,6 +57,15 @@ public static class EnviosEndpoints
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 
+        grupo.MapGet("/{id:int}/repartidor", async (int id, HttpContext http, IServicioRepartidorEnvio servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.VerAsync(usuario.Id, id);
+            if (resultado.Exito)
+                return Results.Ok(new { repartidor = resultado.Valor });
+            return Results.BadRequest(new { error = resultado.Error });
+        }).RequiereRol(Rol.Estandar);
+
         return app;
     }
 }

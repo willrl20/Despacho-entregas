@@ -49,9 +49,13 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     setUsuario(null)
   }, [])
 
+  const actualizarNombre = useCallback((nombre: string) => {
+    setUsuario((actual) => (actual ? { ...actual, nombre } : actual))
+  }, [])
+
   const valor = useMemo<ValorSesion>(
-    () => ({ usuario, cargando, iniciarSesion, cerrarSesion }),
-    [usuario, cargando, iniciarSesion, cerrarSesion],
+    () => ({ usuario, cargando, iniciarSesion, cerrarSesion, actualizarNombre }),
+    [usuario, cargando, iniciarSesion, cerrarSesion, actualizarNombre],
   )
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>

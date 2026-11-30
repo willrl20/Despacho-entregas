@@ -45,6 +45,7 @@ builder.Services.AddHttpClient<IPlanificadorRutas, PlanificadorOpenRouteService>
 builder.Services.AddScoped<IColaCorreos, ColaCorreos>();
 builder.Services.AddScoped<IServicioCorreos, ServicioCorreos>();
 builder.Services.AddScoped<IServicioRegistro, ServicioRegistro>();
+builder.Services.AddScoped<IServicioPerfil, ServicioPerfil>();
 builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
 builder.Services.AddScoped<IServicioAdministracion, ServicioAdministracion>();
 builder.Services.AddScoped<IServicioContrasenas, ServicioContrasenas>();
@@ -52,6 +53,7 @@ builder.Services.AddScoped<IServicioNotificaciones, ServicioNotificaciones>();
 builder.Services.AddScoped<IServicioPermisos, ServicioPermisos>();
 builder.Services.AddScoped<IServicioEnvios, ServicioEnvios>();
 builder.Services.AddScoped<IServicioSeguimiento, ServicioSeguimiento>();
+builder.Services.AddScoped<IServicioRepartidorEnvio, ServicioRepartidorEnvio>();
 builder.Services.AddScoped<IServicioChat, ServicioChat>();
 builder.Services.AddScoped<IServicioNavegacion, ServicioNavegacion>();
 builder.Services.AddScoped<IServicioReporteSolicitudes, ServicioReporteSolicitudes>();

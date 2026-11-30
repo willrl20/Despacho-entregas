@@ -3,7 +3,13 @@ export type RolUsuario = 'Estandar' | 'Administrador'
 export interface Usuario {
   id: number
   correo: string
+  nombre: string | null
   rol: RolUsuario
+}
+
+export interface RepartidorDelEnvio {
+  nombre: string | null
+  vehiculo: string | null
 }
 
 export interface RespuestaMensaje {
