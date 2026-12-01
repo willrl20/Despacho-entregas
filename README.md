@@ -290,7 +290,7 @@ curl.exe -k https://localhost:7063/api/sesion/yo -H "Authorization: Bearer $toke
 | RF-CA-22 cambio con sesión | `POST /api/contrasenas/cambiar` con `{"contrasenaActual", "contrasenaNueva"}` y el token | Con la actual incorrecta da error; con la correcta cambia, aplica la regla de RF-CA-14 y cierra las sesiones |
 | RD-04 máquina de estados | Ver `src/Despacho.Negocio/Envios/MaquinaEstadosEnvio.cs`, la tabla `Envios` con su columna `Estado` y `docs/maquina-de-estados.md` | Tabla de transiciones, prohibida y terminales |
 
-### Pendiente
+### Swagger
 
 Con la Api en modo Development (por ejemplo, en Docker), Swagger está en http://localhost:8080/swagger.
 
@@ -523,6 +523,8 @@ Los dos reportes devuelven valores agrupados (no el listado de registros), calcu
 | Solicitudes de permiso por estado (Core) | `GET /api/reportes/solicitudes?desde=2026-11-01&hasta=2026-11-30` | Una fila por estado con su cantidad |
 | Lo que hizo cada repartidor (negocio) | `GET /api/reportes/repartidores?desde=2026-11-01&hasta=2026-11-30` | Una fila por repartidor con los envíos entregados, los kilómetros y lo que generó, de mayor a menor |
 
+**Pregunta que responde el reporte del negocio:** ¿cuántos envíos entregó cada repartidor, cuántos kilómetros recorrió y cuánto dinero generó en un período?
+
 **Según el rol:** el Administrador ve los datos de todos. Un Estándar ve solo lo suyo: en el de solicitudes, las que él creó; en el de repartidores, solo su propia fila.
 
 ## Auditoría
@@ -650,8 +652,6 @@ No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria`, el
 El historial vive en la base de datos, en el volumen `datos-sql`. Sobrevive a `docker compose down` (sin `-v`): al volver a ejecutar `docker compose up`, los registros siguen ahí. Solo `docker compose down -v` los borra, junto con el resto de los datos.
 
 ## Seguridad
-
-Revisión hecha contra una lista de 10 puntos comunes.
 
 | Punto | Cómo lo cumple el proyecto |
 |---|---|
