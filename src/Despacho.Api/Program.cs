@@ -65,6 +65,7 @@ builder.Services.AddScoped<IServicioPermisos, ServicioPermisos>();
 builder.Services.AddScoped<IServicioEnvios, ServicioEnvios>();
 builder.Services.AddScoped<IServicioSeguimiento, ServicioSeguimiento>();
 builder.Services.AddScoped<IServicioRepartidorEnvio, ServicioRepartidorEnvio>();
+builder.Services.AddScoped<IServicioHistorialEnvio, ServicioHistorialEnvio>();
 builder.Services.AddScoped<IServicioChat, ServicioChat>();
 builder.Services.AddScoped<IServicioCalificaciones, ServicioCalificaciones>();
 builder.Services.AddScoped<IServicioNavegacion, ServicioNavegacion>();

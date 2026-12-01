@@ -84,7 +84,8 @@ public sealed class ServicioCalificaciones : IServicioCalificaciones
             _notificaciones.NotificarAsync(
                 repartidorId,
                 TituloNuevaCalificacion,
-                $"El cliente del envío #{envio.Id} te dio {texto}."));
+                $"El cliente del envío #{envio.Id} te dio {texto}.",
+                TiposNotificacionEnvio.EnvioCalificado));
 
         return Resultado.Ok();
     }

@@ -158,6 +158,10 @@ public class CoreDbContext : DbContext
 
         modelBuilder.Entity<Notificacion>(entity =>
         {
+            entity.Property(n => n.Tipo)
+                .IsRequired()
+                .HasMaxLength(TiposNotificacion.LargoMaximo);
+
             entity.Property(n => n.Titulo)
                 .IsRequired()
                 .HasMaxLength(200);

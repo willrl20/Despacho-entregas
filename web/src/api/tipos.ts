@@ -14,6 +14,18 @@ export interface RepartidorDelEnvio {
   calificaciones: number
 }
 
+export interface PasoHistorial {
+  estadoAnterior: EstadoEnvio | null
+  estadoNuevo: EstadoEnvio
+  fechaUtc: string
+}
+
+export interface HistorialDelEnvio {
+  envioId: number
+  pasos: PasoHistorial[]
+  pago: { metodo: MetodoPago; monto: number; cobradoEnUtc: string } | null
+}
+
 export interface CalificacionRecibida {
   envioId: number
   estrellas: number
@@ -207,6 +219,7 @@ export interface NavegacionEnvio {
 
 export interface Notificacion {
   id: number
+  tipo: string
   titulo: string
   mensaje: string
   leida: boolean

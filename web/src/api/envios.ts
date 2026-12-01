@@ -3,6 +3,7 @@ import type {
   Cotizacion,
   DatosEnvio,
   EnvioCliente,
+  HistorialDelEnvio,
   RepartidorDelEnvio,
   RespuestaEnvioCreado,
   RespuestaMensaje,
@@ -39,4 +40,8 @@ export function calificarEnvio(id: number, estrellas: number, comentario: string
     metodo: 'POST',
     cuerpo: { estrellas, comentario: comentario.trim() === '' ? null : comentario.trim() },
   })
+}
+
+export function verHistorialEnvio(id: number): Promise<HistorialDelEnvio> {
+  return llamarApi<HistorialDelEnvio>(`/api/envios/${id}/historial`)
 }

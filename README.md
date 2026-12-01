@@ -70,16 +70,24 @@ sabe que existen los pedidos (RD-03).
 
 ### Entidades
 
-| Entidad | Responsabilidad |
-|---|---|
-| `Envio` | Traslado de un paquete de un punto a otro: modalidad, recogida, entrega, contacto, paquete, distancia, costo y estado |
-| Cliente | Usuario Estándar que crea el envío (`ClienteId`) |
-| Repartidor | Usuario Estándar con el permiso Repartidor aprobado (`RepartidorId`) |
+El módulo tiene **cuatro entidades relacionadas entre sí en el modelo de datos** (RF-NEG-01). Las relaciones son claves foráneas reales en SQL Server, configuradas en `NegocioDbContext`.
+
+| Entidad | Tabla | Responsabilidad |
+|---|---|---|
+| `Envio` | `Envios` | Traslado de un paquete de un punto a otro: modalidad, recogida, entrega, contacto, paquete, distancia, costo, forma de pago, estado y calificación |
+| `HistorialEstadoEnvio` | `HistorialEstadosEnvio` | Cada cambio de estado del envío: estado anterior, estado nuevo, quién lo hizo y cuándo. Lo crea `Envio.CambiarEstado`, el único punto donde cambia el estado |
+| `PagoEnvio` | `PagosEnvio` | El cobro del envío: método, monto, repartidor y fecha. Se crea al confirmar la entrega |
+| `MensajeChat` | `MensajesChat` | Mensajes entre el cliente y el repartidor de un envío |
+
+Además, cada envío apunta a dos usuarios del Core: el **cliente** que lo crea (`ClienteId`) y el **repartidor** que lo acepta (`RepartidorId`). Esa relación es solo por identificador, para que el Core no dependa del negocio (RD-03).
 
 ### Relaciones
 
 ```mermaid
 erDiagram
+    ENVIO ||--o{ HISTORIAL_ESTADO_ENVIO : "registra cada cambio"
+    ENVIO ||--o| PAGO_ENVIO : "se cobra al entregar"
+    ENVIO ||--o{ MENSAJE_CHAT : "tiene su chat"
     CLIENTE    ||--o{ ENVIO : crea
     REPARTIDOR ||--o{ ENVIO : entrega
 ```
@@ -117,6 +125,9 @@ stateDiagram-v2
 10. Navegación por voz dentro de DashGo para el repartidor ("En 200 metros, gire a la derecha...")
 11. Chat entre el cliente y el repartidor dentro de cada envío
 12. Pedir el permiso de repartidor subiendo foto, cédula, licencia, matrícula y los datos del vehículo, y que un Administrador lo revise
+13. Ver quién es el repartidor (nombre, vehículo, placa y calificación promedio)
+14. Calificar al repartidor de 1 a 5 estrellas al recibir el paquete; el repartidor ve su promedio y los comentarios
+15. Historial del envío con la hora de cada cambio de estado y el pago registrado al entregar
 
 ---
 
@@ -134,6 +145,7 @@ stateDiagram-v2
 | Auditoría | 12–14 | Hecho |
 | Interfaz web (DashGo) | 13–15 | Hecho |
 | Seguimiento en vivo, navegación por voz, chat y forma de pago | 15 | Hecho |
+| Nombre en la cuenta, datos del repartidor, calificaciones, historial y pagos | 15 | Hecho |
 
 ---
 
@@ -488,7 +500,9 @@ curl -X POST http://localhost:8080/api/documentos -H "Authorization: Bearer TOKE
 
 **Variable:** `OPENROUTESERVICE_API_KEY`, en el archivo `.env`. Igual que la de OpenCage, la clave solo la usa el backend y no está en el código ni en ningún commit. La clave gratuita se obtiene en https://openrouteservice.org.
 
-**Sin clave o con la API caída:** responde `503` ("La navegación no está configurada." o "No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
+**Respaldo:** si OpenRouteService falla (sin clave, clave inválida, cuota agotada o sin conexión), la API pide la ruta al servidor público de **OSRM** (https://router.project-osrm.org), que no necesita clave, y traduce sus maniobras a las mismas indicaciones en español. Cada fallo queda en el log de la Api (`docker compose logs api`) con su código, por ejemplo `OpenRouteService respondió 403`.
+
+**Si los dos fallan:** responde `503` ("No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
 
 ## Notificaciones
 
@@ -501,6 +515,9 @@ Cada notificación llega por dos canales: dentro del sistema y por correo. El co
 | Se rechaza una solicitud | El solicitante, con el motivo | Un Administrador llama `POST /api/solicitudes/{id}/rechazar` con `{"motivo":"..."}` |
 | Un repartidor acepta un envío (evento del negocio) | El cliente del envío | Con el permiso Repartidor aprobado, `POST /api/repartidor/envios/{id}/aceptar` |
 | Un repartidor entrega un envío (evento del negocio) | El cliente del envío | `POST /api/repartidor/envios/{id}/recoger` y luego `POST /api/repartidor/envios/{id}/entregar` |
+| El cliente califica la entrega (evento del negocio) | El repartidor | `POST /api/envios/{id}/calificacion` con `{"estrellas":5,"comentario":"..."}` |
+
+Cada notificación guarda su **tipo**: `SolicitudCreada`, `SolicitudAprobada`, `SolicitudRechazada` (Core) y `EnvioAceptado`, `EnvioEntregado`, `EnvioCalificado` (negocio). El Core guarda el tipo como texto, así no necesita conocer los tipos del negocio (RD-03).
 
 | Operación | Endpoint | Resultado esperado |
 |---|---|---|

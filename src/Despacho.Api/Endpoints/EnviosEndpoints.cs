@@ -59,6 +59,15 @@ public static class EnviosEndpoints
             return Results.BadRequest(new { error = resultado.Error });
         }).RequiereRol(Rol.Estandar);
 
+        grupo.MapGet("/{id:int}/historial", async (int id, HttpContext http, IServicioHistorialEnvio servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.VerAsync(usuario.Id, usuario.Rol == Rol.Administrador, id);
+            if (resultado.Exito)
+                return Results.Ok(resultado.Valor);
+            return Results.BadRequest(new { error = resultado.Error });
+        }).RequiereSesion();
+
         grupo.MapGet("/{id:int}/repartidor", async (int id, HttpContext http, IServicioRepartidorEnvio servicio) =>
         {
             var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;

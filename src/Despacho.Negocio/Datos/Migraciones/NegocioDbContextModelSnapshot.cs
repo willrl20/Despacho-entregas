@@ -222,6 +222,107 @@ namespace Despacho.Negocio.Datos.Migraciones
 
                     b.ToTable("Envios", (string)null);
                 });
+
+            modelBuilder.Entity("Despacho.Negocio.Envios.HistorialEstadoEnvio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EnvioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EstadoAnterior")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("EstadoNuevo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvioId");
+
+                    b.ToTable("HistorialEstadosEnvio", (string)null);
+                });
+
+            modelBuilder.Entity("Despacho.Negocio.Envios.PagoEnvio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CobradoEnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EnvioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Metodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("Monto")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("RepartidorId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnvioId")
+                        .IsUnique();
+
+                    b.ToTable("PagosEnvio", (string)null);
+                });
+
+            modelBuilder.Entity("Despacho.Negocio.Chat.MensajeChat", b =>
+                {
+                    b.HasOne("Despacho.Negocio.Envios.Envio", null)
+                        .WithMany()
+                        .HasForeignKey("EnvioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Despacho.Negocio.Envios.HistorialEstadoEnvio", b =>
+                {
+                    b.HasOne("Despacho.Negocio.Envios.Envio", null)
+                        .WithMany("Historial")
+                        .HasForeignKey("EnvioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Despacho.Negocio.Envios.PagoEnvio", b =>
+                {
+                    b.HasOne("Despacho.Negocio.Envios.Envio", null)
+                        .WithOne("Pago")
+                        .HasForeignKey("Despacho.Negocio.Envios.PagoEnvio", "EnvioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Despacho.Negocio.Envios.Envio", b =>
+                {
+                    b.Navigation("Historial");
+
+                    b.Navigation("Pago");
+                });
 #pragma warning restore 612, 618
         }
     }

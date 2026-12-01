@@ -232,6 +232,8 @@ public sealed class ServicioEnvios : IServicioEnvios
             CreadoEnUtc = _reloj.AhoraUtc
         };
 
+        envio.RegistrarCreacion(clienteId, _reloj.AhoraUtc);
+
         var codigos = CodigosConfirmacion.GenerarPar();
         envio.CodigoRecogida = codigos.Recogida;
         envio.CodigoEntrega = codigos.Entrega;
@@ -307,7 +309,7 @@ public sealed class ServicioEnvios : IServicioEnvios
         // el guardado choca. Se vuelve a leer el envío y se decide con su estado real.
         for (var intento = 0; intento < IntentosPorConflicto; intento++)
         {
-            if (!envio.CambiarEstado(EstadoEnvio.Cancelado))
+            if (!envio.CambiarEstado(EstadoEnvio.Cancelado, _reloj.AhoraUtc, usuarioId))
                 return Resultado.Falla(MensajeTransicionInvalida);
 
             try
@@ -387,7 +389,7 @@ public sealed class ServicioEnvios : IServicioEnvios
         if (envio.ClienteId == repartidorId)
             return Resultado.Falla(MensajePropio);
 
-        if (!envio.CambiarEstado(EstadoEnvio.Asignado))
+        if (!envio.CambiarEstado(EstadoEnvio.Asignado, _reloj.AhoraUtc, repartidorId))
             return Resultado.Falla(MensajeNoDisponible);
 
         envio.RepartidorId = repartidorId;
@@ -408,7 +410,8 @@ public sealed class ServicioEnvios : IServicioEnvios
             _notificaciones.NotificarAsync(
                 envio.ClienteId,
                 TituloEnvioAceptado,
-                $"Tu envío #{envio.Id} fue aceptado por un repartidor."));
+                $"Tu envío #{envio.Id} fue aceptado por un repartidor.",
+                TiposNotificacionEnvio.EnvioAceptado));
 
         return Resultado.Ok();
     }
@@ -489,7 +492,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 _notificaciones.NotificarAsync(
                     envio.ClienteId,
                     TituloEnvioEntregado,
-                    $"Tu envío #{envio.Id} fue entregado."));
+                    $"Tu envío #{envio.Id} fue entregado.",
+                    TiposNotificacionEnvio.EnvioEntregado));
         }
 
         return Resultado.Ok();
@@ -524,10 +528,20 @@ public sealed class ServicioEnvios : IServicioEnvios
             return Resultado.Falla(recogiendo ? MensajeCodigoRecogidaIncorrecto : MensajeCodigoEntregaIncorrecto);
         }
 
-        envio.CambiarEstado(nuevo);
+        envio.CambiarEstado(nuevo, _reloj.AhoraUtc, repartidorId);
 
         if (nuevo == EstadoEnvio.Entregado)
+        {
             envio.EntregadoEnUtc = _reloj.AhoraUtc;
+            // El pago se cobra al entregar, con el método que eligió el cliente.
+            envio.Pago = new PagoEnvio
+            {
+                Metodo = envio.MetodoPago,
+                Monto = envio.Costo,
+                RepartidorId = repartidorId,
+                CobradoEnUtc = _reloj.AhoraUtc
+            };
+        }
 
         await _db.SaveChangesAsync();
 
