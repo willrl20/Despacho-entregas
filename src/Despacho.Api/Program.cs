@@ -13,6 +13,7 @@ using Despacho.Core.Reportes;
 using Despacho.Core.Seguridad;
 using Despacho.Core.Sesiones;
 using Despacho.Core.Usuarios;
+using Despacho.Negocio.Calificaciones;
 using Despacho.Negocio.Datos;
 using Despacho.Negocio.Direcciones;
 using Despacho.Negocio.Chat;
@@ -41,10 +42,21 @@ builder.Services.AddSingleton<IAlmacenArchivos>(new AlmacenArchivosLocal(rutaDoc
 builder.Services.AddSingleton(new OpcionesOpenCage { ClaveApi = builder.Configuration["OPENCAGE_API_KEY"] });
 builder.Services.AddHttpClient<IGeocodificador, GeocodificadorOpenCage>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(new OpcionesOpenRouteService { ClaveApi = builder.Configuration["OPENROUTESERVICE_API_KEY"] });
-builder.Services.AddHttpClient<IPlanificadorRutas, PlanificadorOpenRouteService>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<PlanificadorOpenRouteService>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<PlanificadorOsrm>(cliente =>
+{
+    cliente.Timeout = TimeSpan.FromSeconds(10);
+    // El servidor público de OSRM pide identificarse con un User-Agent.
+    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("DashGo/1.0 (proyecto academico ITLA)");
+});
+builder.Services.AddScoped<IPlanificadorRutas>(proveedor => new PlanificadorConRespaldo(
+    proveedor.GetRequiredService<PlanificadorOpenRouteService>(),
+    proveedor.GetRequiredService<PlanificadorOsrm>(),
+    proveedor.GetRequiredService<ILogger<PlanificadorConRespaldo>>()));
 builder.Services.AddScoped<IColaCorreos, ColaCorreos>();
 builder.Services.AddScoped<IServicioCorreos, ServicioCorreos>();
 builder.Services.AddScoped<IServicioRegistro, ServicioRegistro>();
+builder.Services.AddScoped<IServicioPerfil, ServicioPerfil>();
 builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
 builder.Services.AddScoped<IServicioAdministracion, ServicioAdministracion>();
 builder.Services.AddScoped<IServicioContrasenas, ServicioContrasenas>();
@@ -52,7 +64,10 @@ builder.Services.AddScoped<IServicioNotificaciones, ServicioNotificaciones>();
 builder.Services.AddScoped<IServicioPermisos, ServicioPermisos>();
 builder.Services.AddScoped<IServicioEnvios, ServicioEnvios>();
 builder.Services.AddScoped<IServicioSeguimiento, ServicioSeguimiento>();
+builder.Services.AddScoped<IServicioRepartidorEnvio, ServicioRepartidorEnvio>();
+builder.Services.AddScoped<IServicioHistorialEnvio, ServicioHistorialEnvio>();
 builder.Services.AddScoped<IServicioChat, ServicioChat>();
+builder.Services.AddScoped<IServicioCalificaciones, ServicioCalificaciones>();
 builder.Services.AddScoped<IServicioNavegacion, ServicioNavegacion>();
 builder.Services.AddScoped<IServicioReporteSolicitudes, ServicioReporteSolicitudes>();
 builder.Services.AddScoped<IServicioReporteRepartidores, ServicioReporteRepartidores>();

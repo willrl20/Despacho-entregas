@@ -1,0 +1,69 @@
+.repartidor-asignado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+}
+
+.repartidor-asignado__persona {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-12);
+}
+
+.repartidor-asignado__persona p {
+  margin: 0;
+}
+
+.repartidor-asignado__iniciales {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--esquina-pastilla);
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+  font-family: var(--letra-numeros);
+  font-size: var(--texto-20);
+  font-weight: 700;
+}
+
+.repartidor-asignado__nombre {
+  font-size: var(--texto-20);
+  font-weight: 700;
+}
+
+.repartidor-asignado__vehiculo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-12) var(--espacio-24);
+  margin: 0;
+  padding-top: var(--espacio-12);
+  border-top: 1px solid var(--color-borde);
+}
+
+.repartidor-asignado__vehiculo dt {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+}
+
+.repartidor-asignado__vehiculo dd {
+  margin: 0;
+}
+
+/* La placa se muestra como una placa: es lo que el cliente busca con la vista en la calle. */
+.repartidor-asignado__placa {
+  display: inline-block;
+  margin-top: var(--espacio-4);
+  padding: var(--espacio-4) var(--espacio-12);
+  border: 2px solid var(--color-texto);
+  border-radius: 6px;
+  background: var(--color-texto);
+  color: var(--color-fondo);
+  font-family: var(--letra-numeros);
+  font-size: var(--texto-20);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}

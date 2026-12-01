@@ -91,7 +91,7 @@ public sealed class ServicioSesion : IServicioSesion
         if (usuario is null || !usuario.Activada || usuario.Desactivado)
             return null;
 
-        return new UsuarioActual(usuario.Id, usuario.Correo, usuario.Rol);
+        return new UsuarioActual(usuario.Id, usuario.Correo, usuario.Rol, usuario.Nombre);
     }
 
     public async Task CerrarAsync(string? token)

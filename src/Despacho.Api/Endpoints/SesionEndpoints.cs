@@ -31,7 +31,7 @@ public static class SesionEndpoints
             var usuario = await servicio.ObtenerUsuarioAsync(LeerToken(request));
             if (usuario is null)
                 return Results.Json(new { error = "Sesión no válida." }, statusCode: 401);
-            return Results.Ok(new { id = usuario.Id, correo = usuario.Correo, rol = usuario.Rol.ToString() });
+            return Results.Ok(new { id = usuario.Id, correo = usuario.Correo, nombre = usuario.Nombre, rol = usuario.Rol.ToString() });
         });
 
         grupo.MapPost("/cerrar", async (HttpRequest request, IServicioSesion servicio) =>

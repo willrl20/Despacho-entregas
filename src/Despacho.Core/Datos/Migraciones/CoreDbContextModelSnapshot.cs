@@ -228,6 +228,11 @@ namespace Despacho.Core.Datos.Migraciones
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -433,6 +438,10 @@ namespace Despacho.Core.Datos.Migraciones
 
                     b.Property<int>("IntentosFallidos")
                         .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<string>("Rol")
                         .IsRequired()

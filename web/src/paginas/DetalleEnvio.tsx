@@ -4,9 +4,12 @@ import { mensajeDeError } from '../api/cliente'
 import { cancelarEnvio, listarMisEnvios } from '../api/envios'
 import type { EnvioCliente, EstadoEnvio } from '../api/tipos'
 import { Boton } from '../componentes/Boton'
+import { CalificarEnvio } from '../componentes/CalificarEnvio'
 import { TarjetaCodigos } from '../componentes/TarjetaCodigos'
+import { TarjetaRepartidor } from '../componentes/TarjetaRepartidor'
 import { DialogoConfirmar } from '../componentes/DialogoConfirmar'
 import { GuiaEnvio } from '../componentes/GuiaEnvio'
+import { HistorialEnvio } from '../componentes/HistorialEnvio'
 import { ChatEnvio } from '../componentes/ChatEnvio'
 import { LineaEstado } from '../componentes/LineaEstado'
 import { MapaSeguimiento } from '../componentes/MapaSeguimiento'
@@ -143,11 +146,25 @@ export function DetalleEnvio() {
             </dl>
           </section>
 
+          {envio.repartidorId !== null && (enCurso || envio.estado === 'Entregado') && (
+            <TarjetaRepartidor idEnvio={envio.id} estado={envio.estado} />
+          )}
+
           {enCurso && <MapaSeguimiento idEnvio={envio.id} estado={envio.estado} />}
+
+          {envio.repartidorId !== null && envio.estado === 'Entregado' && (
+            <CalificarEnvio
+              idEnvio={envio.id}
+              calificacion={envio.calificacion}
+              alCalificar={() => setRecarga((valor) => valor + 1)}
+            />
+          )}
 
           {envio.repartidorId !== null && (enCurso || envio.estado === 'Entregado') && (
             <ChatEnvio idEnvio={envio.id} soy="Cliente" />
           )}
+
+          <HistorialEnvio idEnvio={envio.id} estado={envio.estado} />
 
           <TarjetaCodigos
             modalidad={envio.modalidad}

@@ -68,7 +68,8 @@ public sealed class ServicioPermisos : IServicioPermisos
         await AvisoSeguro.EjecutarAsync(_logger, "SolicitudCreada", solicitanteId, () =>
             _notificaciones.NotificarAdministradoresAsync(
                 TituloSolicitudCreada,
-                $"El usuario {usuario.Correo} pidió el permiso {permisoPedido}."));
+                $"El usuario {usuario.Correo} pidió el permiso {permisoPedido}.",
+                TiposNotificacion.SolicitudCreada));
 
         return Resultado<int>.Ok(solicitud.Id);
     }
@@ -120,7 +121,8 @@ public sealed class ServicioPermisos : IServicioPermisos
             _notificaciones.NotificarAsync(
                 solicitud.SolicitanteId,
                 TituloSolicitudAprobada,
-                $"Tu solicitud del permiso {solicitud.PermisoSolicitado} fue aprobada."));
+                $"Tu solicitud del permiso {solicitud.PermisoSolicitado} fue aprobada.",
+                TiposNotificacion.SolicitudAprobada));
 
         return Resultado.Ok();
     }
@@ -153,7 +155,8 @@ public sealed class ServicioPermisos : IServicioPermisos
             _notificaciones.NotificarAsync(
                 solicitud.SolicitanteId,
                 TituloSolicitudRechazada,
-                $"Tu solicitud del permiso {solicitud.PermisoSolicitado} fue rechazada. Motivo: {solicitud.MotivoRechazo}"));
+                $"Tu solicitud del permiso {solicitud.PermisoSolicitado} fue rechazada. Motivo: {solicitud.MotivoRechazo}",
+                TiposNotificacion.SolicitudRechazada));
 
         return Resultado.Ok();
     }

@@ -57,12 +57,7 @@ flowchart TB
   DOC  -.->|registra subida y eliminación| AUD
 ```
 
-Todas las piezas se construyen en C#. Las flechas punteadas van hacia
-Auditoría: casi toda operación relevante deja rastro, y se dibujan
-punteadas para no saturar el diagrama.
-
-**Ninguna flecha sale del Core hacia el módulo de negocio.** El Core no
-sabe que existen los pedidos (RD-03).
+Las flechas punteadas van hacia Auditoría: casi toda operación relevante deja rastro. Ninguna flecha sale del Core hacia el módulo de negocio (RD-03).
 
 ---
 
@@ -70,16 +65,24 @@ sabe que existen los pedidos (RD-03).
 
 ### Entidades
 
-| Entidad | Responsabilidad |
-|---|---|
-| `Envio` | Traslado de un paquete de un punto a otro: modalidad, recogida, entrega, contacto, paquete, distancia, costo y estado |
-| Cliente | Usuario Estándar que crea el envío (`ClienteId`) |
-| Repartidor | Usuario Estándar con el permiso Repartidor aprobado (`RepartidorId`) |
+El módulo tiene cuatro entidades relacionadas entre sí en el modelo de datos (RF-NEG-01). Las relaciones son claves foráneas reales en SQL Server, configuradas en `NegocioDbContext`.
+
+| Entidad | Tabla | Responsabilidad |
+|---|---|---|
+| `Envio` | `Envios` | Traslado de un paquete de un punto a otro: modalidad, recogida, entrega, contacto, paquete, distancia, costo, forma de pago, estado y calificación |
+| `HistorialEstadoEnvio` | `HistorialEstadosEnvio` | Cada cambio de estado del envío: estado anterior, estado nuevo, quién lo hizo y cuándo. Lo crea `Envio.CambiarEstado`, el único punto donde cambia el estado |
+| `PagoEnvio` | `PagosEnvio` | El cobro del envío: método, monto, repartidor y fecha. Se crea al confirmar la entrega |
+| `MensajeChat` | `MensajesChat` | Mensajes entre el cliente y el repartidor de un envío |
+
+Además, cada envío apunta a dos usuarios del Core: el cliente que lo crea (`ClienteId`) y el repartidor que lo acepta (`RepartidorId`). Esa relación es solo por identificador, para que el Core no dependa del negocio (RD-03).
 
 ### Relaciones
 
 ```mermaid
 erDiagram
+    ENVIO ||--o{ HISTORIAL_ESTADO_ENVIO : "registra cada cambio"
+    ENVIO ||--o| PAGO_ENVIO : "se cobra al entregar"
+    ENVIO ||--o{ MENSAJE_CHAT : "tiene su chat"
     CLIENTE    ||--o{ ENVIO : crea
     REPARTIDOR ||--o{ ENVIO : entrega
 ```
@@ -117,23 +120,9 @@ stateDiagram-v2
 10. Navegación por voz dentro de DashGo para el repartidor ("En 200 metros, gire a la derecha...")
 11. Chat entre el cliente y el repartidor dentro de cada envío
 12. Pedir el permiso de repartidor subiendo foto, cédula, licencia, matrícula y los datos del vehículo, y que un Administrador lo revise
-
----
-
-## Estado del proyecto
-
-| Pieza | Semanas | Estado |
-|---|---|---|
-| Diseño de componentes | 2 | Hecho |
-| Control de acceso | 2–4 | Hecho |
-| Gestión de permisos | 6–8 | Hecho |
-| Módulo de negocio (envíos) | 8 | Hecho |
-| Manejador de documentos y contenedor | 9 | Hecho |
-| Notificaciones | 10–11 | Hecho |
-| Reportes | 10–12 | Hecho |
-| Auditoría | 12–14 | Hecho |
-| Interfaz web (DashGo) | 13–15 | Hecho |
-| Seguimiento en vivo, navegación por voz, chat y forma de pago | 15 | Hecho |
+13. Ver quién es el repartidor (nombre, vehículo, placa y calificación promedio)
+14. Calificar al repartidor de 1 a 5 estrellas al recibir el paquete; el repartidor ve su promedio y los comentarios
+15. Historial del envío con la hora de cada cambio de estado y el pago registrado al entregar
 
 ---
 
@@ -143,11 +132,11 @@ stateDiagram-v2
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) encendido
 - [Node.js](https://nodejs.org/) 20.19 o 22.12 en adelante (para el frontend)
-- .NET SDK 8, solo para correr las pruebas (`dotnet test`)
+- .NET SDK 8, solo para correr las pruebas
 
 ### 1. Variables de entorno
 
-Copia el archivo de ejemplo y llénalo. El `.env` nunca se sube al repositorio.
+Copia el archivo de ejemplo y llénalo.
 
 ```
 Copy-Item .env.example .env
@@ -171,7 +160,7 @@ Sin las claves de OpenCage y OpenRouteService la app funciona igual: los puntos 
 docker compose up --build -d
 ```
 
-Crea la base de datos, aplica las migraciones y deja la Api en http://localhost:8080. La primera vez tarda unos minutos.
+Crea la base de datos, aplica las migraciones y deja la Api en http://localhost:8080.
 
 ### 3. Levantar el frontend
 
@@ -193,7 +182,7 @@ dotnet test
 
 ### Cómo probar todos los roles
 
-DashGo tiene tres papeles: **cliente**, **repartidor** y **Administrador**. Para verlos todos hacen falta dos cuentas, porque nadie puede aprobar su propia solicitud. Lo más cómodo es abrir una ventana normal y otra de incógnito.
+DashGo tiene tres papeles: cliente, repartidor y Administrador. Para verlos todos hacen falta dos cuentas, porque nadie puede aprobar su propia solicitud. Lo más cómodo es abrir una ventana normal y otra de incógnito.
 
 Con Gmail se pueden tener varias cuentas con un solo correo usando `+`: `tucorreo+admin@gmail.com` y `tucorreo+repartidor@gmail.com` llegan a la misma bandeja.
 
@@ -226,7 +215,7 @@ El túnel muestra una dirección `https://...trycloudflare.com`. Esa es la que s
 
 ## Cómo ejecutar sin Docker (Práctica 1)
 
-Así se corría el proyecto en la Práctica 1, antes de Docker y del frontend. Se deja como referencia; la forma recomendada es la de la sección anterior.
+Así se corría el proyecto en la Práctica 1, antes de Docker y del frontend.
 
 ### Requisitos
 
@@ -237,7 +226,7 @@ Así se corría el proyecto en la Práctica 1, antes de Docker y del frontend. S
 
 ### Variables de entorno
 
-Nunca se guardan en el repositorio. En PowerShell se ponen con `$env:NOMBRE = "<valor>"` y duran mientras la terminal esté abierta.
+En PowerShell se ponen con `$env:NOMBRE = "<valor>"` y duran mientras la terminal esté abierta.
 
 | Variable | Para qué |
 |---|---|
@@ -299,9 +288,9 @@ curl.exe -k https://localhost:7063/api/sesion/yo -H "Authorization: Bearer $toke
 | RF-CA-11 y RF-CA-12 restablecer | `POST /api/contrasenas/restablecer` con `{"correo", "codigo", "contrasenaNueva"}` | La contraseña vieja deja de servir, la nueva funciona, las sesiones anteriores dan "Sesión no válida." y el mismo código no se puede usar otra vez |
 | RF-CA-13 restablecimiento forzado | `POST /api/usuarios/{id}/forzar-restablecimiento` con token de Administrador y correr EnviadorCorreos | El usuario recibe un código por correo y sus sesiones se cierran |
 | RF-CA-22 cambio con sesión | `POST /api/contrasenas/cambiar` con `{"contrasenaActual", "contrasenaNueva"}` y el token | Con la actual incorrecta da error; con la correcta cambia, aplica la regla de RF-CA-14 y cierra las sesiones |
-| RD-04 máquina de estados | Ver `src/Despacho.Negocio/Pedidos`, la tabla `Pedidos` con su columna `Estado` y `docs/maquina-de-estados.md` | Tabla de transiciones, prohibida y terminales |
+| RD-04 máquina de estados | Ver `src/Despacho.Negocio/Envios/MaquinaEstadosEnvio.cs`, la tabla `Envios` con su columna `Estado` y `docs/maquina-de-estados.md` | Tabla de transiciones, prohibida y terminales |
 
-### Pendiente
+### Swagger
 
 Con la Api en modo Development (por ejemplo, en Docker), Swagger está en http://localhost:8080/swagger.
 
@@ -334,7 +323,7 @@ Todas usan el encabezado `Authorization: Bearer <token>` del inicio de sesión. 
 
 ## Pruebas
 
-Desde la raíz de un clon limpio del repositorio, un solo comando ejecuta toda la suite. No necesita variables de entorno, ni SQL Server, ni la Api corriendo: las pruebas usan una base de datos en memoria y un reloj fijo.
+Desde la raíz de un clon limpio del repositorio, un solo comando ejecuta las 367 pruebas. No necesita variables de entorno, ni SQL Server, ni la Api corriendo: usan una base de datos en memoria y un reloj fijo.
 
 ```
 dotnet test
@@ -470,7 +459,7 @@ curl -X POST http://localhost:8080/api/documentos -H "Authorization: Bearer TOKE
 
 **Operación que la usa:** `GET /api/repartidor/envios/{id}/direcciones`. Solo el repartidor asignado al envío la puede usar, cuando el envío está `Asignado` o `EnRuta`. Toma el punto de recogida y el punto de entrega guardados en el envío y devuelve la dirección legible de cada uno, para que el repartidor sepa a dónde ir.
 
-**Variable:** `OPENCAGE_API_KEY`, en el archivo `.env`, que no se versiona. La clave no está en el código, en el `Dockerfile`, en el `docker-compose.yml` ni en ningún commit. La clave gratuita se obtiene en https://opencagedata.com.
+**Variable:** `OPENCAGE_API_KEY`, en el archivo `.env`. La clave no está en el código, en el `Dockerfile`, en el `docker-compose.yml` ni en ningún commit. La clave gratuita se obtiene en https://opencagedata.com.
 
 **Ejemplo real de respuesta** (recogida en latitud 18.4861 y longitud -69.8571; entrega en latitud 18.47 y longitud -69.89):
 
@@ -488,7 +477,9 @@ curl -X POST http://localhost:8080/api/documentos -H "Authorization: Bearer TOKE
 
 **Variable:** `OPENROUTESERVICE_API_KEY`, en el archivo `.env`. Igual que la de OpenCage, la clave solo la usa el backend y no está en el código ni en ningún commit. La clave gratuita se obtiene en https://openrouteservice.org.
 
-**Sin clave o con la API caída:** responde `503` ("La navegación no está configurada." o "No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
+**Respaldo:** si OpenRouteService falla (sin clave, clave inválida, cuota agotada o sin conexión), la API pide la ruta al servidor público de **OSRM** (https://router.project-osrm.org), que no necesita clave, y traduce sus maniobras a las mismas indicaciones en español. Cada fallo queda en el log de la Api (`docker compose logs api`) con su código, por ejemplo `OpenRouteService respondió 403`.
+
+**Si los dos fallan:** responde `503` ("No pudimos calcular la ruta. Intenta más tarde."). El repartidor puede seguir usando el enlace a Google Maps.
 
 ## Notificaciones
 
@@ -501,6 +492,9 @@ Cada notificación llega por dos canales: dentro del sistema y por correo. El co
 | Se rechaza una solicitud | El solicitante, con el motivo | Un Administrador llama `POST /api/solicitudes/{id}/rechazar` con `{"motivo":"..."}` |
 | Un repartidor acepta un envío (evento del negocio) | El cliente del envío | Con el permiso Repartidor aprobado, `POST /api/repartidor/envios/{id}/aceptar` |
 | Un repartidor entrega un envío (evento del negocio) | El cliente del envío | `POST /api/repartidor/envios/{id}/recoger` y luego `POST /api/repartidor/envios/{id}/entregar` |
+| El cliente califica la entrega (evento del negocio) | El repartidor | `POST /api/envios/{id}/calificacion` con `{"estrellas":5,"comentario":"..."}` |
+
+Cada notificación guarda su tipo: `SolicitudCreada`, `SolicitudAprobada`, `SolicitudRechazada` (Core) y `EnvioAceptado`, `EnvioEntregado`, `EnvioCalificado` (negocio). El Core guarda el tipo como texto, así no necesita conocer los tipos del negocio (RD-03).
 
 | Operación | Endpoint | Resultado esperado |
 |---|---|---|
@@ -518,7 +512,7 @@ Los correos se guardan en la cola dentro de la misma operación y nunca se enví
 - Un correo `Enviado` no se vuelve a enviar: correr el procesador dos veces seguidas no duplica nada.
 - **Consultar la cola** (solo Administrador): `GET /api/correos`, o filtrando por estado con `GET /api/correos?estado=Pendiente`, `Enviado` o `Fallido`. Muestra destinatario, asunto, estado, intentos, fechas y último error. Un Estándar recibe 403.
 - **Provocar un fallo de envío:** en `.env` cambia `SMTP_HOST` por `no-existe.invalid`, ejecuta `docker compose up -d --force-recreate enviador` y provoca cualquier evento. En la cola verás el correo sumar intentos hasta quedar `Fallido` con su último error. Para volver a la normalidad, restaura `SMTP_HOST` y repite el comando.
-- Las credenciales del servidor de correo (`SMTP_HOST`, `SMTP_PUERTO`, `SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`) se leen de variables de entorno, desde el `.env`, que no se versiona.
+- Las credenciales del servidor de correo (`SMTP_HOST`, `SMTP_PUERTO`, `SMTP_USUARIO`, `SMTP_CONTRASENA`, `SMTP_REMITENTE`) se leen de variables de entorno, desde el `.env`.
 
 ## Reportes
 
@@ -658,8 +652,6 @@ No existe ningún endpoint `PUT`, `PATCH` ni `DELETE` sobre `/api/auditoria`, el
 El historial vive en la base de datos, en el volumen `datos-sql`. Sobrevive a `docker compose down` (sin `-v`): al volver a ejecutar `docker compose up`, los registros siguen ahí. Solo `docker compose down -v` los borra, junto con el resto de los datos.
 
 ## Seguridad
-
-Revisión hecha contra una lista de 10 puntos comunes (límites de peticiones, secretos, validación, acceso a datos ajenos, contraseñas, sesiones y CORS).
 
 | Punto | Cómo lo cumple el proyecto |
 |---|---|

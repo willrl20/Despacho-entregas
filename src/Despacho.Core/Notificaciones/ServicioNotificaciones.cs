@@ -26,9 +26,9 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
         _reloj = reloj;
     }
 
-    public async Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje)
+    public async Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje, string tipo = TiposNotificacion.General)
     {
-        if (!DatosValidos(titulo, mensaje))
+        if (!DatosValidos(titulo, mensaje) || !TipoValido(tipo))
             return Resultado.Falla(MensajeDatosInvalidos);
 
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId);
@@ -38,15 +38,15 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
         var correoActivo = !await _db.PreferenciasNotificacion
             .AnyAsync(p => p.UsuarioId == usuarioId && !p.CorreoActivo);
 
-        Agregar(usuario, titulo, mensaje, correoActivo);
+        Agregar(usuario, tipo, titulo, mensaje, correoActivo);
         await _db.SaveChangesAsync();
 
         return Resultado.Ok();
     }
 
-    public async Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje)
+    public async Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje, string tipo = TiposNotificacion.General)
     {
-        if (!DatosValidos(titulo, mensaje))
+        if (!DatosValidos(titulo, mensaje) || !TipoValido(tipo))
             return Resultado.Falla(MensajeDatosInvalidos);
 
         var administradores = await _db.Usuarios
@@ -63,7 +63,7 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
             .ToListAsync();
 
         foreach (var administrador in administradores)
-            Agregar(administrador, titulo, mensaje, !sinCorreo.Contains(administrador.Id));
+            Agregar(administrador, tipo, titulo, mensaje, !sinCorreo.Contains(administrador.Id));
 
         await _db.SaveChangesAsync();
 
@@ -80,7 +80,7 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
         return await consulta
             .OrderByDescending(n => n.CreadaEnUtc)
             .ThenByDescending(n => n.Id)
-            .Select(n => new NotificacionResumen(n.Id, n.Titulo, n.Mensaje, n.Leida, n.CreadaEnUtc))
+            .Select(n => new NotificacionResumen(n.Id, n.Tipo, n.Titulo, n.Mensaje, n.Leida, n.CreadaEnUtc))
             .ToListAsync();
     }
 
@@ -127,11 +127,15 @@ public sealed class ServicioNotificaciones : IServicioNotificaciones
             && !string.IsNullOrWhiteSpace(mensaje) && mensaje.Length <= LargoMaximoMensaje;
     }
 
-    private void Agregar(Usuario destinatario, string titulo, string mensaje, bool correoActivo)
+    private static bool TipoValido(string? tipo) =>
+        !string.IsNullOrWhiteSpace(tipo) && tipo.Length <= TiposNotificacion.LargoMaximo;
+
+    private void Agregar(Usuario destinatario, string tipo, string titulo, string mensaje, bool correoActivo)
     {
         _db.Notificaciones.Add(new Notificacion
         {
             DestinatarioId = destinatario.Id,
+            Tipo = tipo,
             Titulo = titulo,
             Mensaje = mensaje,
             CreadaEnUtc = _reloj.AhoraUtc

@@ -4,9 +4,10 @@ namespace Despacho.Core.Notificaciones;
 
 public interface IServicioNotificaciones
 {
-    Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje);
+    // tipo: qué evento originó la notificación (TiposNotificacion o un tipo propio del negocio).
+    Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje, string tipo = TiposNotificacion.General);
 
-    Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje);
+    Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje, string tipo = TiposNotificacion.General);
 
     Task<IReadOnlyList<NotificacionResumen>> ListarAsync(int usuarioId, bool soloNoLeidas);
 

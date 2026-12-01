@@ -1,3 +1,3 @@
 namespace Despacho.Api.Contratos;
 
-public sealed record SolicitudRegistro(string? Correo, string? Contrasena);
+public sealed record SolicitudRegistro(string? Nombre, string? Correo, string? Contrasena);

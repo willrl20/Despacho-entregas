@@ -107,7 +107,7 @@ public class HuellaTokensTests
         using var db = NuevaBase();
         var servicio = CrearRegistro(db);
         // Act
-        var resultado = await servicio.RegistrarAsync(Correo, Contrasena);
+        var resultado = await servicio.RegistrarAsync("Ana Pérez", Correo, Contrasena);
         // Assert
         Assert.True(resultado.Exito);
         var token = TokenDelCorreo(db);
@@ -124,7 +124,7 @@ public class HuellaTokensTests
         // Arrange
         using var db = NuevaBase();
         var servicio = CrearRegistro(db);
-        await servicio.RegistrarAsync(Correo, Contrasena);
+        await servicio.RegistrarAsync("Ana Pérez", Correo, Contrasena);
         var token = TokenDelCorreo(db);
         // Act
         var resultado = await servicio.ActivarAsync(token);
@@ -140,7 +140,7 @@ public class HuellaTokensTests
         // Arrange
         using var db = NuevaBase();
         var servicio = CrearRegistro(db);
-        await servicio.RegistrarAsync(Correo, Contrasena);
+        await servicio.RegistrarAsync("Ana Pérez", Correo, Contrasena);
         var copiadoDeLaBase = db.TokensActivacion.Single().Token;
         // Act
         var resultado = await servicio.ActivarAsync(copiadoDeLaBase);

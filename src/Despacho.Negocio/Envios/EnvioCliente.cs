@@ -23,4 +23,5 @@ public sealed record EnvioCliente(
     string? DestinoPiso,
     string? DestinoApartamento,
     string? DestinoIndicaciones,
-    string MetodoPago);
+    string MetodoPago,
+    int? Calificacion);

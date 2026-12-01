@@ -41,6 +41,9 @@ public class CoreDbContext : DbContext
             entity.HasIndex(u => u.Correo)
                 .IsUnique();
 
+            entity.Property(u => u.Nombre)
+                .HasMaxLength(NombreUsuario.LargoMaximo);
+
             entity.Property(u => u.HashContrasena)
                 .IsRequired();
 
@@ -155,6 +158,10 @@ public class CoreDbContext : DbContext
 
         modelBuilder.Entity<Notificacion>(entity =>
         {
+            entity.Property(n => n.Tipo)
+                .IsRequired()
+                .HasMaxLength(TiposNotificacion.LargoMaximo);
+
             entity.Property(n => n.Titulo)
                 .IsRequired()
                 .HasMaxLength(200);

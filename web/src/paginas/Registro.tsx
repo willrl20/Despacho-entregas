@@ -10,6 +10,7 @@ import { PantallaAcceso } from '../componentes/PantallaAcceso'
 import { guardarEleccionUso, type EleccionUso } from '../contexto/eleccionUso'
 
 export function Registro() {
+  const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [uso, setUso] = useState<EleccionUso>('cliente')
@@ -22,7 +23,7 @@ export function Registro() {
     setError(null)
     setCargando(true)
     try {
-      const respuesta = await registrarCuenta(correo.trim(), contrasena)
+      const respuesta = await registrarCuenta(nombre.trim(), correo.trim(), contrasena)
       guardarEleccionUso(uso)
       setExito(respuesta.mensaje)
     } catch (fallo) {
@@ -41,6 +42,17 @@ export function Registro() {
         </Link>
       ) : (
         <form className="formulario" onSubmit={enviar}>
+          <Campo
+            etiqueta="Nombre y apellido"
+            name="nombre"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={60}
+            ayuda="Si haces entregas, es el nombre que verán tus clientes."
+            value={nombre}
+            onChange={(evento) => setNombre(evento.target.value)}
+          />
           <Campo
             etiqueta="Correo"
             type="email"

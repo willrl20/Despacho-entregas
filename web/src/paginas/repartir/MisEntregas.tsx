@@ -5,6 +5,7 @@ import { listarMisEntregas } from '../../api/repartidor'
 import type { Envio } from '../../api/tipos'
 import { GuiaEnvio } from '../../componentes/GuiaEnvio'
 import { Mensaje } from '../../componentes/Mensaje'
+import { MisCalificaciones } from '../../componentes/MisCalificaciones'
 import { useActualizacionAutomatica } from '../../componentes/useActualizacionAutomatica'
 import { mismosDatos } from '../../utilidades/comparar'
 
@@ -64,6 +65,8 @@ export function MisEntregas() {
   return (
     <>
       <Mensaje tipo="error" texto={error} />
+
+      <MisCalificaciones />
 
       {cargando && (
         <p role="status" className="tarjeta__apoyo">

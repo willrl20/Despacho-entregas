@@ -5,10 +5,10 @@ namespace Despacho.Core.Tests.Dobles;
 
 public sealed class NotificacionesQueFallan : IServicioNotificaciones
 {
-    public Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje) =>
+    public Task<Resultado> NotificarAsync(int usuarioId, string titulo, string mensaje, string tipo = TiposNotificacion.General) =>
         throw new InvalidOperationException("La base no responde.");
 
-    public Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje) =>
+    public Task<Resultado> NotificarAdministradoresAsync(string titulo, string mensaje, string tipo = TiposNotificacion.General) =>
         throw new InvalidOperationException("La base no responde.");
 
     public Task<IReadOnlyList<NotificacionResumen>> ListarAsync(int usuarioId, bool soloNoLeidas) =>

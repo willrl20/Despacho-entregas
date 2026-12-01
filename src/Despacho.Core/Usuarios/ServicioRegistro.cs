@@ -40,8 +40,14 @@ public sealed class ServicioRegistro : IServicioRegistro
         _opciones = opciones;
     }
 
-    public async Task<Resultado> RegistrarAsync(string? correo, string? contrasena)
+    public async Task<Resultado> RegistrarAsync(string? nombre, string? correo, string? contrasena)
     {
+        var nombreLimpio = NombreUsuario.Normalizar(nombre);
+        if (nombreLimpio is null)
+        {
+            return Resultado.Falla(NombreUsuario.MensajeInvalido);
+        }
+
         var correoNormalizado = NormalizadorCorreo.Normalizar(correo);
         if (correoNormalizado is null)
         {
@@ -61,6 +67,7 @@ public sealed class ServicioRegistro : IServicioRegistro
 
         var usuario = new Usuario
         {
+            Nombre = nombreLimpio,
             Correo = correoNormalizado,
             HashContrasena = _hasher.Hashear(contrasena!),
             Activada = false,

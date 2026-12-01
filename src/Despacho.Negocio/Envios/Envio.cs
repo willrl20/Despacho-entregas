@@ -39,11 +39,39 @@ public class Envio
     public double? UbicacionLatitud { get; set; }
     public double? UbicacionLongitud { get; set; }
     public DateTime? UbicacionActualizadaEnUtc { get; set; }
+    public int? Calificacion { get; set; }
+    public string? ComentarioCalificacion { get; set; }
+    public DateTime? CalificadoEnUtc { get; set; }
 
-    public bool CambiarEstado(EstadoEnvio nuevo)
+    // Entidades relacionadas: el historial de estados y el pago (se crea al entregar).
+    public List<HistorialEstadoEnvio> Historial { get; private set; } = new();
+    public PagoEnvio? Pago { get; set; }
+
+    // Primer registro del historial, al crear el envío.
+    public void RegistrarCreacion(int clienteId, DateTime fechaUtc)
+    {
+        Historial.Add(new HistorialEstadoEnvio
+        {
+            EstadoAnterior = null,
+            EstadoNuevo = Estado,
+            UsuarioId = clienteId,
+            FechaUtc = fechaUtc
+        });
+    }
+
+    // Único punto donde cambia el estado: valida la transición y deja el registro en el historial.
+    public bool CambiarEstado(EstadoEnvio nuevo, DateTime? fechaUtc = null, int? usuarioId = null)
     {
         if (!MaquinaEstadosEnvio.PuedeCambiar(Estado, nuevo))
             return false;
+
+        Historial.Add(new HistorialEstadoEnvio
+        {
+            EstadoAnterior = Estado,
+            EstadoNuevo = nuevo,
+            UsuarioId = usuarioId,
+            FechaUtc = fechaUtc ?? DateTime.UtcNow
+        });
 
         Estado = nuevo;
         return true;

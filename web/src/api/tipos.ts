@@ -3,7 +3,40 @@ export type RolUsuario = 'Estandar' | 'Administrador'
 export interface Usuario {
   id: number
   correo: string
+  nombre: string | null
   rol: RolUsuario
+}
+
+export interface RepartidorDelEnvio {
+  nombre: string | null
+  vehiculo: string | null
+  promedio: number | null
+  calificaciones: number
+}
+
+export interface PasoHistorial {
+  estadoAnterior: EstadoEnvio | null
+  estadoNuevo: EstadoEnvio
+  fechaUtc: string
+}
+
+export interface HistorialDelEnvio {
+  envioId: number
+  pasos: PasoHistorial[]
+  pago: { metodo: MetodoPago; monto: number; cobradoEnUtc: string } | null
+}
+
+export interface CalificacionRecibida {
+  envioId: number
+  estrellas: number
+  comentario: string | null
+  calificadoEnUtc: string
+}
+
+export interface ResumenCalificaciones {
+  promedio: number | null
+  cantidad: number
+  recientes: CalificacionRecibida[]
 }
 
 export interface RespuestaMensaje {
@@ -42,6 +75,7 @@ export interface Envio {
 }
 
 export interface EnvioCliente extends Envio {
+  calificacion: number | null
   codigoRecogida: string | null
   codigoEntrega: string | null
   origenTipoLugar: TipoLugar
@@ -185,6 +219,7 @@ export interface NavegacionEnvio {
 
 export interface Notificacion {
   id: number
+  tipo: string
   titulo: string
   mensaje: string
   leida: boolean
