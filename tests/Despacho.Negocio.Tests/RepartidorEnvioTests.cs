@@ -95,7 +95,7 @@ public class RepartidorEnvioTests
         var resultado = await entorno.Servicio().VerAsync(Cliente, envioId);
         // Assert
         Assert.True(resultado.Exito);
-        Assert.Equal(new RepartidorDelEnvio("Luis Martínez", "Carro Toyota Corolla, placa A765432, color Gris"), resultado.Valor);
+        Assert.Equal(new RepartidorDelEnvio("Luis Martínez", "Carro Toyota Corolla, placa A765432, color Gris", null, 0), resultado.Valor);
     }
 
     // RF-REPARTIDOR-01

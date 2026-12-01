@@ -2,6 +2,8 @@ using System.Text;
 using System.Text.Json;
 using Despacho.Core.Comun;
 using Despacho.Negocio.Envios;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Despacho.Negocio.Navegacion;
 
@@ -9,6 +11,7 @@ public sealed class PlanificadorOpenRouteService : IPlanificadorRutas
 {
     private readonly HttpClient _http;
     private readonly OpcionesOpenRouteService _opciones;
+    private readonly ILogger _logger;
 
     public const string MensajeNoConfigurado = "La navegación no está configurada.";
     public const string MensajeNoDisponible = "No pudimos calcular la ruta. Intenta más tarde.";
@@ -16,10 +19,11 @@ public sealed class PlanificadorOpenRouteService : IPlanificadorRutas
 
     private const string Url = "https://api.openrouteservice.org/v2/directions/driving-car/geojson";
 
-    public PlanificadorOpenRouteService(HttpClient http, OpcionesOpenRouteService opciones)
+    public PlanificadorOpenRouteService(HttpClient http, OpcionesOpenRouteService opciones, ILogger<PlanificadorOpenRouteService>? logger = null)
     {
         _http = http;
         _opciones = opciones;
+        _logger = logger ?? NullLogger<PlanificadorOpenRouteService>.Instance;
     }
 
     public async Task<Resultado<RutaNavegacion>> CalcularAsync(double latitudOrigen, double longitudOrigen, double latitudDestino, double longitudDestino)
@@ -53,16 +57,22 @@ public sealed class PlanificadorOpenRouteService : IPlanificadorRutas
             if ((int)resultado.StatusCode == 404)
                 return Resultado<RutaNavegacion>.Falla(MensajeSinRuta);
             if (!resultado.IsSuccessStatusCode)
+            {
+                // 401/403: la clave no es válida; 429: se acabó la cuota del día o del minuto.
+                _logger.LogWarning("OpenRouteService respondió {Estado} al calcular una ruta.", (int)resultado.StatusCode);
                 return Resultado<RutaNavegacion>.Falla(MensajeNoDisponible);
+            }
 
             respuesta = await resultado.Content.ReadAsStringAsync();
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            _logger.LogWarning("No se pudo contactar a OpenRouteService: {Tipo}.", ex.GetType().Name);
             return Resultado<RutaNavegacion>.Falla(MensajeNoDisponible);
         }
         catch (TaskCanceledException)
         {
+            _logger.LogWarning("OpenRouteService tardó demasiado en responder.");
             return Resultado<RutaNavegacion>.Falla(MensajeNoDisponible);
         }
 

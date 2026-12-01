@@ -43,7 +43,14 @@ public sealed class ServicioRepartidorEnvio : IServicioRepartidorEnvio
             .Select(d => d.Nombre)
             .FirstOrDefaultAsync();
 
-        return Resultado<RepartidorDelEnvio?>.Ok(new RepartidorDelEnvio(nombre, TextoVehiculo(documentoVehiculo)));
+        var calificados = _negocio.Envios.AsNoTracking()
+            .Where(e => e.RepartidorId == repartidorId && e.Calificacion != null);
+        var cantidad = await calificados.CountAsync();
+        double? promedio = cantidad == 0
+            ? null
+            : Math.Round(await calificados.AverageAsync(e => (double)e.Calificacion!.Value), 1);
+
+        return Resultado<RepartidorDelEnvio?>.Ok(new RepartidorDelEnvio(nombre, TextoVehiculo(documentoVehiculo), promedio, cantidad));
     }
 
     private static bool MuestraRepartidor(EstadoEnvio estado) =>

@@ -33,3 +33,10 @@ export async function verRepartidorEnvio(id: number): Promise<RepartidorDelEnvio
   const respuesta = await llamarApi<{ repartidor: RepartidorDelEnvio | null }>(`/api/envios/${id}/repartidor`)
   return respuesta.repartidor
 }
+
+export function calificarEnvio(id: number, estrellas: number, comentario: string): Promise<RespuestaMensaje> {
+  return llamarApi<RespuestaMensaje>(`/api/envios/${id}/calificacion`, {
+    metodo: 'POST',
+    cuerpo: { estrellas, comentario: comentario.trim() === '' ? null : comentario.trim() },
+  })
+}

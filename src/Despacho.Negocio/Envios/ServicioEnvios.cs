@@ -270,7 +270,8 @@ public sealed class ServicioEnvios : IServicioEnvios
                 e.DestinoPiso,
                 e.DestinoApartamento,
                 e.DestinoIndicaciones,
-                e.MetodoPago.ToString()))
+                e.MetodoPago.ToString(),
+                e.Calificacion))
             .ToListAsync();
     }
 

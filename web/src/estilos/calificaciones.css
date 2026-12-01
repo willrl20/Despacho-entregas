@@ -1,0 +1,131 @@
+.estrellas {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.estrella {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-texto-suave);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.estrella--llena {
+  fill: var(--color-principal);
+  stroke: var(--color-principal);
+}
+
+/* Elegir estrellas */
+.calificar__estrellas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.calificar__estrellas legend {
+  margin-bottom: var(--espacio-8);
+}
+
+.calificar__opciones {
+  display: flex;
+  gap: var(--espacio-4);
+}
+
+/* position: relative deja el radio oculto dentro de la estrella. Sin esto el radio se ubica respecto
+   a la página y, al enfocarlo, el navegador puede desplazarse a otra parte (la página se veía vacía). */
+.calificar__opcion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--zona-tactil);
+  height: var(--zona-tactil);
+  border-radius: var(--esquina-boton);
+  cursor: pointer;
+}
+
+.calificar__opcion .estrella {
+  width: 34px;
+  height: 34px;
+  transition: transform 120ms ease;
+}
+
+.calificar__opcion:hover .estrella {
+  transform: scale(1.12);
+}
+
+.calificar__opcion:has(input:focus-visible) {
+  outline: 2px solid var(--color-secundario);
+  outline-offset: 2px;
+}
+
+.calificar__elegida {
+  margin: var(--espacio-4) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-14);
+}
+
+.calificar__hecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-8);
+  margin: 0;
+}
+
+/* Promedio del repartidor */
+.mis-calificaciones__promedio {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-16);
+}
+
+.mis-calificaciones__promedio p {
+  margin: var(--espacio-4) 0 0;
+}
+
+.mis-calificaciones__numero {
+  font-family: var(--letra-numeros);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-principal);
+}
+
+.mis-calificaciones__comentarios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin: var(--espacio-16) 0 0;
+  padding: var(--espacio-16) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--color-borde);
+}
+
+.mis-calificaciones__comentarios p {
+  margin: var(--espacio-4) 0 0;
+}
+
+.promedio-repartidor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  font-weight: 600;
+}
+
+.promedio-repartidor .estrella {
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calificar__opcion .estrella {
+    transition: none;
+  }
+}
+
+.promedio-repartidor .tarjeta__apoyo {
+  font-weight: 400;
+}

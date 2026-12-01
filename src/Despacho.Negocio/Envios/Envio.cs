@@ -39,6 +39,9 @@ public class Envio
     public double? UbicacionLatitud { get; set; }
     public double? UbicacionLongitud { get; set; }
     public DateTime? UbicacionActualizadaEnUtc { get; set; }
+    public int? Calificacion { get; set; }
+    public string? ComentarioCalificacion { get; set; }
+    public DateTime? CalificadoEnUtc { get; set; }
 
     public bool CambiarEstado(EstadoEnvio nuevo)
     {

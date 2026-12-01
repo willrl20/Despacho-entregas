@@ -59,6 +59,13 @@ namespace Despacho.Negocio.Datos.Migraciones
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("Calificacion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CalificadoEnUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("ClienteId")
                         .HasColumnType("int");
 
@@ -69,6 +76,10 @@ namespace Despacho.Negocio.Datos.Migraciones
                     b.Property<string>("CodigoRecogida")
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("ComentarioCalificacion")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("ContactoNombre")
                         .IsRequired()

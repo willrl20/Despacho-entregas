@@ -1,5 +1,13 @@
 ﻿import { llamarApi } from './cliente'
-import type { DireccionesEnvio, Envio, EnvioDisponible, NavegacionEnvio, RespuestaMensaje, RutaEnvio } from './tipos'
+import type {
+  DireccionesEnvio,
+  Envio,
+  EnvioDisponible,
+  NavegacionEnvio,
+  RespuestaMensaje,
+  ResumenCalificaciones,
+  RutaEnvio,
+} from './tipos'
 
 export async function tienePermisoRepartidor(): Promise<boolean> {
   try {
@@ -48,4 +56,8 @@ export function actualizarUbicacion(id: number, latitud: number, longitud: numbe
 export function verNavegacion(id: number, latitud: number, longitud: number): Promise<NavegacionEnvio> {
   const consulta = new URLSearchParams({ latitud: String(latitud), longitud: String(longitud) })
   return llamarApi<NavegacionEnvio>(`/api/repartidor/envios/${id}/navegacion?${consulta.toString()}`)
+}
+
+export function verMisCalificaciones(): Promise<ResumenCalificaciones> {
+  return llamarApi<ResumenCalificaciones>('/api/repartidor/calificaciones')
 }

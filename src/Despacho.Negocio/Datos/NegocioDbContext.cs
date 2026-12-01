@@ -1,3 +1,4 @@
+using Despacho.Negocio.Calificaciones;
 using Despacho.Negocio.Chat;
 using Despacho.Negocio.Envios;
 using Microsoft.EntityFrameworkCore;
@@ -108,9 +109,13 @@ public class NegocioDbContext : DbContext
             entity.Property(e => e.CodigoEntrega)
                 .HasMaxLength(CodigosConfirmacion.Digitos);
 
+            entity.Property(e => e.ComentarioCalificacion)
+                .HasMaxLength(ServicioCalificaciones.LargoMaximoComentario);
+
             entity.Property(e => e.Estado).IsConcurrencyToken();
             entity.Property(e => e.IntentosRecogida).IsConcurrencyToken();
             entity.Property(e => e.IntentosEntrega).IsConcurrencyToken();
+            entity.Property(e => e.Calificacion).IsConcurrencyToken();
 
             entity.HasIndex(e => e.ClienteId);
 

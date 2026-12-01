@@ -1,8 +1,11 @@
 import { useCallback } from 'react'
 import { verRepartidorEnvio } from '../api/envios'
 import type { EstadoEnvio } from '../api/tipos'
+import '../estilos/calificaciones.css'
 import '../estilos/repartidor-asignado.css'
+import { formatearPromedio, textoCantidad } from '../utilidades/calificacion'
 import { separarVehiculo } from '../utilidades/vehiculo'
+import { IconoEstrella } from './Estrellas'
 import { useCarga } from './useCarga'
 
 function iniciales(nombre: string | null): string {
@@ -37,6 +40,15 @@ export function TarjetaRepartidor({ idEnvio, estado }: { idEnvio: number; estado
         </span>
         <div>
           <p className="repartidor-asignado__nombre">{repartidor.nombre ?? 'Repartidor de DashGo'}</p>
+          {repartidor.promedio !== null ? (
+            <p className="promedio-repartidor">
+              <IconoEstrella llena />
+              {formatearPromedio(repartidor.promedio)}
+              <span className="tarjeta__apoyo">({textoCantidad(repartidor.calificaciones)})</span>
+            </p>
+          ) : (
+            <p className="tarjeta__apoyo">Repartidor nuevo, sin calificaciones todavía</p>
+          )}
           {TEXTO_ESTADO[estado] && <p className="tarjeta__apoyo">{TEXTO_ESTADO[estado]}</p>}
         </div>
       </div>

@@ -2,6 +2,7 @@ using Despacho.Api.Contratos;
 using Despacho.Api.Seguridad;
 using Despacho.Core.Sesiones;
 using Despacho.Core.Usuarios;
+using Despacho.Negocio.Calificaciones;
 using Despacho.Negocio.Direcciones;
 using Despacho.Negocio.Envios;
 using Despacho.Negocio.Navegacion;
@@ -27,6 +28,15 @@ public static class RepartidorEndpoints
         {
             var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
             var resultado = await servicio.ListarMisEntregasAsync(usuario.Id);
+            if (resultado.Exito)
+                return Results.Ok(resultado.Valor);
+            return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status403Forbidden);
+        }).RequiereRol(Rol.Estandar);
+
+        grupo.MapGet("/calificaciones", async (HttpContext http, IServicioCalificaciones servicio) =>
+        {
+            var usuario = (UsuarioActual)http.Items[FiltroRol.ClaveUsuario]!;
+            var resultado = await servicio.ResumenDeRepartidorAsync(usuario.Id);
             if (resultado.Exito)
                 return Results.Ok(resultado.Valor);
             return Results.Json(new { error = resultado.Error }, statusCode: StatusCodes.Status403Forbidden);
