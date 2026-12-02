@@ -537,7 +537,7 @@ Cada cambio importante deja un registro en el historial, guardado en la misma op
 | Rechazar una solicitud | `RechazarSolicitud` | `Pendiente` → `Rechazada: <motivo>` |
 | Subir un documento | `SubirDocumento` | `(no existía)` → nombre del archivo |
 | Eliminar un documento | `EliminarDocumento` | nombre del archivo → `(eliminado)` |
-| Cambiar el rol | `CambiarRol` | `Estandar` → `Administrador` (o al revés) |
+| Cambiar el rol (desde Usuarios o al aprobar el permiso Administrador) | `CambiarRol` | `Estandar` → `Administrador` (o al revés) |
 | Desactivar un usuario | `DesactivarUsuario` | `Activo` → `Desactivado` |
 | Reactivar un usuario | `ReactivarUsuario` | `Desactivado` → `Activo` |
 | Forzar un restablecimiento | `ForzarRestablecimiento` | `Contraseña vigente` → `Código de restablecimiento enviado` |

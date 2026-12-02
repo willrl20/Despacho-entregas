@@ -110,10 +110,15 @@ public sealed class ServicioPermisos : IServicioPermisos
         if (usuario == null)
             return Resultado.Falla(MensajeNoExiste);
 
+        var rolAnterior = usuario.Rol;
         AplicarPermiso(usuario, solicitud.PermisoSolicitado);
         solicitud.MarcarAplicada();
 
         _db.RegistrarAuditoria(_reloj, aprobadorId, AccionesAuditoria.AprobarSolicitud, EntidadesAuditoria.SolicitudPermiso, solicitud.Id, estadoAnterior, solicitud.Estado.ToString());
+
+        // Aprobar el permiso Administrador cambia el rol del usuario: ese cambio también se audita (RF-AUD-04).
+        if (usuario.Rol != rolAnterior)
+            _db.RegistrarAuditoria(_reloj, aprobadorId, AccionesAuditoria.CambiarRol, EntidadesAuditoria.Usuario, usuario.Id, rolAnterior.ToString(), usuario.Rol.ToString());
 
         await _db.SaveChangesAsync();
 
